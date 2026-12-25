@@ -71,29 +71,12 @@ Wayland Layer Surface
 
 ## 🔔 Notification History
 
-Add `NotificationHistory` to `left_modules`, `center_modules`, `right_modules` or a group:
-
-```ron
-right_modules: [NotificationHistory, Clock],
-```
-
-Left click opens the history, right click marks everything as read. Any other module can open it with the `ShowNotificationHistory` action.
-
-Icebar only watches the session bus for `org.freedesktop.Notifications`, so your notification daemon (mako, dunst, SwayNC, KDE Plasma and others) keeps working as before.
-
-Settings live in two sections of `config.ron`. All of them are optional.
-
-- `notification_history`: bar button style, click actions, `{count}` / `{unread}` formats and these options:
-  - `notification_history_max_entries` (100) and `notification_history_max_body_chars` (500)
-  - `notification_history_persist` (true) and `notification_history_file`
-  - `notification_history_ignored_apps` and `notification_history_ignore_transient` (true)
-- `notification_history_window`: size, colors, texts, header order, card layout (`entry_rows`), time format and scrollbar.
 
 Things to know:
 
+- Icebar only watches the session bus for `org.freedesktop.Notifications`, so your notification daemon (mako, dunst, SwayNC, KDE Plasma and others) keeps working as before.
 - Only notifications sent while icebar is running are recorded.
 - The history is stored in `~/.local/state/icebar/notification_history.json`, readable only by you. It can contain private text such as login codes. Set `notification_history_persist: false` to stop saving; an existing file is not deleted.
-- If you run several icebar instances, give each its own `notification_history_file`.
 
 ---
 
