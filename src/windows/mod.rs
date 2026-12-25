@@ -3,3 +3,4 @@ pub mod volume_mixer;
 pub mod calendar;
 pub mod warning;
 pub mod media_player_window;
+pub mod notification_history_window;

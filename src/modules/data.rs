@@ -8,7 +8,7 @@ use iced::widget::image;
 
 
 // ============ CRATES ============
-use crate::modules::{clock::ClockData, custom_modules::CustomModuleData, focused_window::FocusedWindowData, image::ImageData, media_player::MediaPlayerData, network::NetworkData, power_profile::PowerProfileData, volume::VolumeData, workspaces::WorkspaceData};
+use crate::modules::{clock::ClockData, custom_modules::CustomModuleData, focused_window::FocusedWindowData, image::ImageData, media_player::MediaPlayerData, network::NetworkData, power_profile::PowerProfileData, notification_history::NotificationHistoryData, volume::VolumeData, workspaces::WorkspaceData};
 use crate::windows::{calendar::CalendarData, volume_mixer::{VolumeMixerData, MixerState}, media_player_window::MediaPlayerWindowData};
 
 
@@ -25,6 +25,7 @@ pub enum Modules
     Group(usize),
     PlasmaWorkspaces,
     PowerProfile,
+    NotificationHistory,
     HyprWorkspaces,
     NiriWorkspaces,
     SwayWorkspaces,
@@ -70,6 +71,7 @@ pub struct ModulesData
     pub mixer_state: MixerState,
     pub media_player_window_data: MediaPlayerWindowData,
     pub album_art: Option<image::Handle>,
+    pub notification_history_data: NotificationHistoryData,
 }
 
 

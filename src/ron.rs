@@ -24,6 +24,7 @@ use crate::modules::
     focused_window::FocusedWindowConfig,
     tray::TrayConfig,
     power_profile::PowerProfileConfig,
+    notification_history::NotificationHistoryConfig,
     network::{NetworkConfig, AltNetworkConfig},
     volume::{VolumeOutputConfig, MutedVolumeOutputConfig, VolumeInputConfig, MutedVolumeInputConfig},
     media_player::{MediaPlayerMetadataConfig, MediaPlayerButtonConfig},
@@ -39,6 +40,7 @@ use crate::windows::
     calendar::CalendarWindowConfig,
     volume_mixer::VolumeMixerConfig,
     media_player_window::MediaPlayerWindowConfig,
+    notification_history_window::NotificationHistoryWindowConfig,
 };
 
 
@@ -75,6 +77,7 @@ pub enum ActionOnClick
     ShowVolumeOutputMixer,
     ShowVolumeInputMixer,
     ShowMediaPlayerWindow,
+    ShowNotificationHistory,
 }
 
 
@@ -245,6 +248,8 @@ pub struct BarConfig
     pub volume_output_mixer:    VolumeMixerConfig,
     pub volume_input_mixer:     VolumeMixerConfig,
     pub media_player_window:    MediaPlayerWindowConfig,
+    pub notification_history:   NotificationHistoryConfig,
+    pub notification_history_window: NotificationHistoryWindowConfig,
     pub auto_hide:              Option<AutoHideConfig>
 }
 
@@ -336,7 +341,7 @@ pub fn read_ron_config(different_config_path: Option<String>) -> RonReturn
     };
 
     let mut active_modules: HashSet<Modules> = HashSet::new();
-    let all_possible_default_modules = [Modules::PlasmaWorkspaces, Modules::Disk, Modules::FocusedWindowSway, Modules::FocusedWindowHypr, Modules::FocusedWindowNiri, Modules::FocusedWindowCosmic, Modules::CpuTemp, Modules::Ram, Modules::Cpu, Modules::NiriWorkspaces, Modules::CosmicWorkspaces, Modules::MediaPlayerMetaData, Modules::MediaPlayerButtons, Modules::Network, Modules::HyprWorkspaces, Modules::SwayWorkspaces, Modules::VolumeOutput, Modules::VolumeInput, Modules::Clock, Modules::Tray];
+    let all_possible_default_modules = [Modules::PlasmaWorkspaces, Modules::Disk, Modules::FocusedWindowSway, Modules::FocusedWindowHypr, Modules::FocusedWindowNiri, Modules::FocusedWindowCosmic, Modules::CpuTemp, Modules::Ram, Modules::Cpu, Modules::NiriWorkspaces, Modules::CosmicWorkspaces, Modules::MediaPlayerMetaData, Modules::MediaPlayerButtons, Modules::Network, Modules::HyprWorkspaces, Modules::SwayWorkspaces, Modules::VolumeOutput, Modules::VolumeInput, Modules::Clock, Modules::Tray, Modules::NotificationHistory];
     let all_possible_position = [&bar_config.general.left_modules, &bar_config.general.center_modules, &bar_config.general.right_modules];
     for position in all_possible_position
     {

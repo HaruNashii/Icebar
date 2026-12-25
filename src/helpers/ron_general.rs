@@ -22,6 +22,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.volume_input.volume_input_padding                                = v;
         ron_config.disk.disk_padding                                                = v;
         ron_config.power_profile.power_profile_padding                              = v;
+        ron_config.notification_history.notification_history_padding                              = v;
     }
 
     if let Some(v) = ron_config.general_style.general_text_size
@@ -39,6 +40,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.workspace.workspace_text_size                                    = v;
         ron_config.disk.disk_text_size                                              = v;
         ron_config.power_profile.power_profile_text_size                            = v; 
+        ron_config.notification_history.notification_history_text_size                            = v; 
     }
 
     if let Some(v) = ron_config.general_style.general_text_orientation
@@ -56,6 +58,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.workspace.workspace_text_orientation                             = v;
         ron_config.disk.disk_text_orientation                                       = v;
         ron_config.power_profile.power_profile_text_orientation                     = v;
+        ron_config.notification_history.notification_history_text_orientation                     = v;
     }
 
     if let Some(v) = ron_config.general_style.general_text_color
@@ -73,6 +76,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.workspace.workspace_text_color                                   = v;
         ron_config.disk.disk_text_color                                             = v;
         ron_config.power_profile.power_profile_text_color                           = v;
+        ron_config.notification_history.notification_history_text_color                           = v;
     }
 
     if let Some(v) = ron_config.general_style.general_button_color
@@ -91,6 +95,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.workspace.workspace_button_color               = v;
         ron_config.disk.disk_button_color                    = v;
         ron_config.power_profile.power_profile_button_color          = v; 
+        ron_config.notification_history.notification_history_button_color          = v; 
     }
 
     if let Some(v) = ron_config.general_style.general_button_hovered_color
@@ -109,6 +114,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.workspace.workspace_button_hovered_color               = v;
         ron_config.disk.disk_button_hovered_color                    = v;
         ron_config.power_profile.power_profile_button_hovered_color          = v;
+        ron_config.notification_history.notification_history_button_hovered_color          = v;
     }
 
     if let Some(v) = ron_config.general_style.general_button_hovered_text_color
@@ -127,6 +133,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.workspace.workspace_button_hovered_text_color              = v;
         ron_config.disk.disk_button_hovered_text_color                   = v;
         ron_config.power_profile.power_profile_button_hovered_text_color         = v;
+        ron_config.notification_history.notification_history_button_hovered_text_color         = v;
     }
 
     if let Some(v) = ron_config.general_style.general_button_pressed_text_color
@@ -145,6 +152,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.workspace.workspace_button_pressed_text_color              = v;
         ron_config.disk.disk_button_pressed_text_color                   = v;
         ron_config.power_profile.power_profile_button_pressed_text_color         = v;
+        ron_config.notification_history.notification_history_button_pressed_text_color         = v;
     }
 
     if let Some(v) = ron_config.general_style.general_button_pressed_color
@@ -163,6 +171,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.workspace.workspace_button_pressed_color               = v;
         ron_config.disk.disk_button_pressed_color                    = v;
         ron_config.power_profile.power_profile_button_pressed_color          = v;
+        ron_config.notification_history.notification_history_button_pressed_color          = v;
     }
 
     if let Some(v) = ron_config.general_style.general_border_color
@@ -181,6 +190,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.workspace.workspace_border_color              = v;
         ron_config.disk.disk_border_color                   = v;
         ron_config.power_profile.power_profile_border_color         = v; 
+        ron_config.notification_history.notification_history_border_color         = v; 
     }
 
     if let Some(v) = ron_config.general_style.general_border_size
@@ -199,6 +209,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.workspace.workspace_border_size                = v;
         ron_config.disk.disk_border_size                     = v;
         ron_config.power_profile.power_profile_border_size           = v;
+        ron_config.notification_history.notification_history_border_size           = v;
     }
 
     if let Some(v) = ron_config.general_style.general_border_radius
@@ -217,6 +228,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.workspace.workspace_border_radius              = v;
         ron_config.disk.disk_border_radius                    = v;
         ron_config.power_profile.power_profile_border_radius         = v;
+        ron_config.notification_history.notification_history_border_radius         = v;
     }
 
     if let Some(v) = ron_config.general_style.general_side_separator
@@ -235,6 +247,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.workspace.workspace_side_separator                 = Some(v);
         ron_config.disk.disk_side_separator                       = Some(v);
         ron_config.power_profile.power_profile_side_separator            = Some(v);
+        ron_config.notification_history.notification_history_side_separator            = Some(v);
     }
 
     if let Some(v) = ron_config.general_style.general_side_separator_color
@@ -253,6 +266,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.workspace.workspace_side_separator_color               = v;
         ron_config.disk.disk_side_separator_color                     = v;
         ron_config.power_profile.power_profile_side_separator_color          = v;
+        ron_config.notification_history.notification_history_side_separator_color          = v;
     }
 
     if let Some(v) = ron_config.general_style.general_side_separator_width
@@ -271,6 +285,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.workspace.workspace_side_separator_width               = v;
         ron_config.disk.disk_side_separator_width                     = v;
         ron_config.power_profile.power_profile_side_separator_width          = v;
+        ron_config.notification_history.notification_history_side_separator_width          = v;
     }
 
     if let Some(v) = ron_config.general_style.general_side_separator_height
@@ -289,6 +304,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.workspace.workspace_side_separator_height              = v;
         ron_config.disk.disk_side_separator_height                    = v;
         ron_config.power_profile.power_profile_side_separator_height         = v;
+        ron_config.notification_history.notification_history_side_separator_height         = v;
     }
 
 

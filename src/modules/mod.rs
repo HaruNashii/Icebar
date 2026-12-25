@@ -5,6 +5,7 @@ pub mod focused_window;
 pub mod power_profile;
 pub mod media_player;
 pub mod workspaces;
+pub mod notification_history;
 pub mod cpu_temp;
 pub mod network;
 pub mod volume;

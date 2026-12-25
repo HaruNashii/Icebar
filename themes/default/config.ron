@@ -1,4 +1,3 @@
-//==============================================================================================================================================
 // This file is auto-generated when icebar detects that the config file or config directory doesn't exist.
 //
 //===============================================================[  WARNINGS  ]=================================================================
@@ -22,7 +21,7 @@
 //   "NiriWorkspaces", "HyprWorkspaces", "SwayWorkspaces", "PlasmaWorkspaces", "CosmicWorkspaces",
 //   "MediaPlayerMetaData", "MediaPlayerButtons",
 //   "CustomModule(index)", "Image(index)",
-//   "CpuTemp", "Ram", "Cpu", "Disk", "PowerProfile"
+//   "CpuTemp", "Ram", "Cpu", "Disk", "PowerProfile", "NotificationHistory"
 //   "VolumeOutput", "VolumeInput",
 //   "Network", "Clock", "Tray"
 //
@@ -84,8 +83,8 @@ BarConfig
         force_static_position_context_menu: None,
         left_modules:                       [CustomModule(0), Cpu, CpuTemp, Ram, Disk],
         center_modules:                     [Clock, MediaPlayerMetaData, MediaPlayerButtons],
-        right_modules:                      [PowerProfile, Tray, Network, VolumeOutput, VolumeInput],
-	apply_general_to_custom_modules:    true
+        right_modules:                      [PowerProfile, Tray, NotificationHistory, Network, VolumeOutput, VolumeInput],
+        apply_general_to_custom_modules:    true
     ),
 
 
@@ -212,6 +211,7 @@ BarConfig
             "[Color=(120, 174, 237), String=]  {}%",
             "[Color=(120, 174, 237), String= +] {}%"
         ),
+        output_volume_muted_format:                     "  Muted",
         incremental_steps_output:                       5,
         action_on_left_click_volume_output:             DefaultAction,
         action_on_right_click_volume_output:            ShowVolumeOutputMixer,
@@ -244,7 +244,6 @@ BarConfig
     // ================= MUTED VOLUME OUTPUT =================
     muted_volume_output:
     (
-        muted_volume_output_format:                     "  Muted",
         muted_volume_output_padding:                            7,
         muted_volume_output_text_size:                          14,
         muted_volume_output_text_color:                         HEX("ffffff"),
@@ -284,6 +283,7 @@ BarConfig
             "[Color=(120, 174, 237), String=] {}%",
             "[Color=(120, 174, 237), String=󰢴] {}%"
         ),
+        input_volume_muted_format:                      "  Muted",
         incremental_steps_input:                        5,
         action_on_left_click_volume_input:              DefaultAction,
         action_on_right_click_volume_input:             ShowVolumeInputMixer,
@@ -316,7 +316,6 @@ BarConfig
     // ================= MUTED VOLUME INPUT =================
     muted_volume_input:
     (
-        muted_volume_input_format:                      "  Muted",
         muted_volume_input_padding:                         7,
         muted_volume_input_text_size:                       14,
         muted_volume_input_text_color:                      HEX("ffffff"),
@@ -1267,6 +1266,121 @@ BarConfig
         ram_button_shadow_y:               1.0,
         ram_button_shadow_blur:            3.0
     ),
+
+
+    // ================= NOTIFICATION HISTORY =================
+    notification_history:
+    (
+        notification_history_format:                        " 󰂚 {count} ",
+        notification_history_format_unread:                 " 󰂞 {unread} ",
+        notification_history_max_entries:                   100,
+        notification_history_max_body_chars:                500,
+        notification_history_persist:                       true,
+        notification_history_file:                          None,
+        notification_history_ignored_apps:                  [],
+        notification_history_ignore_transient:              true,
+        action_on_left_click_notification_history:          DefaultAction,
+        action_on_right_click_notification_history:         DefaultAction,
+        notification_history_padding:                       0,
+        notification_history_text_size:                     13,
+        notification_history_text_color:                    HEX("ffffff"),
+        notification_history_text_orientation:              Horizontal,
+        notification_history_button_color:                  HEX("303030"),
+        notification_history_button_hovered_color:          HEX("3d3d3d"),
+        notification_history_button_hovered_text_color:     HEX("ffffff"),
+        notification_history_button_pressed_text_color:     HEX("ffffff"),
+        notification_history_button_pressed_color:          HEX("1c1c1c"),
+        notification_history_border_color:                  HEX("3d3d3d"),
+        notification_history_border_size:                   1.0,
+        notification_history_border_radius:                 (6.0, 6.0, 6.0, 6.0),
+        notification_history_side_separator:                None,
+        notification_history_side_separator_color:          HEX("3d3d3d"),
+        notification_history_side_separator_width:          1.,
+        notification_history_side_separator_height:         18.,
+        notification_history_button_gradient_color:         None,
+        notification_history_button_hovered_gradient_color: None,
+        notification_history_button_pressed_gradient_color: None,
+        notification_history_button_shadow_color:           Some(RGBA((0, 0, 0, 50))),
+        notification_history_button_shadow_x:               0.0,
+        notification_history_button_shadow_y:               1.0,
+        notification_history_button_shadow_blur:            3.0
+    ),
+
+
+
+    // ================= NOTIFICATION HISTORY WINDOW =================
+    notification_history_window:
+    (
+        window_size:                 (380, 480),
+        window_padding:              14,
+        background_color:            HEX("1c1c1c"),
+        background_gradient:         None,
+        background_border_color:     HEX("3d3d3d"),
+        background_border_size:      1.0,
+        background_border_radius:    (12.0, 12.0, 12.0, 12.0),
+        section_spacing:             12,
+        header_order:                [Title, Fill, ClearAll, Close],   // also: Count
+        header_spacing:              8,
+        title_text:                  "Notifications",
+        title_text_size:             16,
+        title_text_color:            HEX("ffffff"),
+        count_format:                "{count}",
+        count_text_size:             12,
+        count_text_color:            HEX("a1a1a1"),
+        empty_text:                  "No notifications",
+        empty_text_size:             13,
+        empty_text_color:            HEX("a1a1a1"),
+        clear_label:                 "Clear all",
+        close_label:                 "✕",
+        delete_label:                "✕",
+        button_text_size:            12,
+        button_padding:              5,
+        button_style:
+        (
+            color: HEX("303030"), hovered_color: HEX("3d3d3d"), pressed_color: HEX("1c1c1c"),
+            text_color: HEX("ffffff"), hovered_text_color: HEX("ffffff"), pressed_text_color: HEX("ffffff"),
+            border_color: HEX("ffffff"), border_size: 0.0, border_radius: (6.0, 6.0, 6.0, 6.0),
+            gradient_color: None, hovered_gradient_color: None, pressed_gradient_color: None
+        ),
+        delete_button_style:
+        (
+            color: RGBA((0, 0, 0, 0)), hovered_color: HEX("3d3d3d"), pressed_color: HEX("1c1c1c"),
+            text_color: HEX("a1a1a1"), hovered_text_color: HEX("ffffff"), pressed_text_color: HEX("ffffff"),
+            border_color: HEX("ffffff"), border_size: 0.0, border_radius: (6.0, 6.0, 6.0, 6.0),
+            gradient_color: None, hovered_gradient_color: None, pressed_gradient_color: None
+        ),
+        // Each inner list is one line of a card. Elements: AppName, Summary, Body, Time, Delete, Fill
+        entry_rows:                  [[AppName, Fill, Time, Delete], [Summary], [Body]],
+        entry_spacing:               8,
+        entry_row_spacing:           4,
+        entry_element_spacing:       8,
+        entry_padding:               10,
+        entry_color:                 HEX("2b2b2b"),
+        entry_gradient:              None,
+        entry_border_color:          HEX("3d3d3d"),
+        entry_unread_border_color:   HEX("78aeed"),
+        entry_critical_border_color: HEX("e06c75"),
+        entry_border_size:           1.0,
+        entry_border_radius:         (8.0, 8.0, 8.0, 8.0),
+        app_name_text_size:          11,
+        app_name_text_color:         HEX("78aeed"),
+        summary_text_size:           14,
+        summary_text_color:          HEX("ffffff"),
+        body_text_size:              12,
+        body_text_color:             HEX("d0d0d0"),
+        time_format:                 "%d %b %H:%M",
+        time_text_size:              11,
+        time_text_color:             HEX("a1a1a1"),
+        scrollbar:
+        (
+            show: true, width: 6, margin: 2, scroller_width: 6, border_radius: (3.0, 3.0, 3.0, 3.0),
+            rail_color: RGBA((0, 0, 0, 0)), rail_border_color: RGBA((0, 0, 0, 0)), rail_border_width: 0.0,
+            scroller_color: RGBA((100, 100, 100, 60)), scroller_hovered_color: RGBA((130, 130, 130, 80)),
+            scroller_dragging_color: RGBA((160, 160, 160, 100)),
+            scroller_border_color: RGBA((0, 0, 0, 0)), scroller_border_width: 0.0
+        )
+    ),
+
 
 
     // ================= DISK =================
