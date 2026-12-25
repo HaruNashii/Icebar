@@ -112,6 +112,68 @@ or
 
 --
 
+#### **NixOS (Flakes):**
+
+**Try it without installing** (from inside your Wayland session):
+```bash
+nix --extra-experimental-features "nix-command flakes" run github:HaruNashii/icebar
+```
+
+**Install it system-wide:**
+
+1. Create or edit `/etc/nixos/flake.nix`. If you already have one, add only the `icebar` lines, including `icebar` in the `outputs` arguments.
+
+```nix
+{
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    icebar.url = "github:HaruNashii/icebar";
+    icebar.inputs.nixpkgs.follows = "nixpkgs";
+  };
+
+  outputs = { nixpkgs, icebar, ... }: {
+    nixosConfigurations.nixos = nixpkgs.lib.nixosSystem {
+      modules = [
+        ./configuration.nix
+        ({ pkgs, ... }: {
+          environment.systemPackages = [
+            icebar.packages.${pkgs.stdenv.hostPlatform.system}.default
+          ];
+          environment.pathsToLink = [ "/share/icebar" ]; # bundled themes
+          fonts.packages = with pkgs.nerd-fonts; [ jetbrains-mono caskaydia-cove fira-code ];
+          nix.settings.experimental-features = [ "nix-command" "flakes" ];
+        })
+      ];
+    };
+  };
+}
+```
+
+2. Rebuild. If your configuration has another name, replace `nixos` here and in the file above.
+```bash
+sudo nixos-rebuild switch --flake /etc/nixos#nixos --option experimental-features "nix-command flakes"
+```
+
+3. Copy a starting theme. This replaces any existing `config.ron`.
+```bash
+mkdir -p ~/.config/icebar
+cp /run/current-system/sw/share/icebar/themes/default/config.ron ~/.config/icebar/
+chmod u+w ~/.config/icebar/config.ron
+```
+
+4. Run `icebar`.
+
+**Update later:**
+```bash
+cd /etc/nixos
+sudo nix flake update icebar
+sudo nixos-rebuild switch --flake /etc/nixos#nixos
+```
+
+> Power profile controls also need `services.power-profiles-daemon.enable = true;`.
+
+---
+
 #### **Building From Source:**
 
 Requirements for building:
