@@ -201,7 +201,7 @@ pub fn create_notification_history_window(app: &mut AppData) -> Task<Message>
 
 
 /// Top-left corner of the panel: next to the bar, centred on the click, kept inside the area
-fn panel_position(bar: &BarPosition, click: (i32, i32), area: Size, panel: Size) -> (f32, f32)
+pub(crate) fn panel_position(bar: &BarPosition, click: (i32, i32), area: Size, panel: Size) -> (f32, f32)
 {
     let max_x = (area.width  - panel.width).max(0.);
     let max_y = (area.height - panel.height).max(0.);
@@ -219,7 +219,7 @@ fn panel_position(bar: &BarPosition, click: (i32, i32), area: Size, panel: Size)
 
 
 // Same corner order as the rest of icebar (see helpers/style.rs)
-fn to_radius(r: [f32; 4]) -> Radius
+pub(crate) fn to_radius(r: [f32; 4]) -> Radius
 {
     Radius { top_left: r[0], top_right: r[1], bottom_left: r[2], bottom_right: r[3] }
 }
@@ -239,7 +239,7 @@ where Tz::Offset: std::fmt::Display
 
 
 /// Plain text on purpose: notification content must never be read as icebar's color markup
-fn plain_text<'a>(app: &'a AppData, content: String, size: u32, color: ColorType) -> iced::widget::Text<'a>
+pub(crate) fn plain_text<'a>(app: &'a AppData, content: String, size: u32, color: ColorType) -> iced::widget::Text<'a>
 {
     text(content)
         .size(size as f32)
@@ -325,6 +325,50 @@ fn entry_card<'a>(app: &'a AppData, entry: &'a HistoryEntry) -> Element<'a, Mess
 
 
 
+/// A vertical scrolling list with the configured scrollbar
+pub(crate) fn scroll_list<'a>(content: Element<'a, Message>, config: &MediaWindowScrollbarConfig) -> Element<'a, Message>
+{
+    let bar   = config;
+    let (bar_width, bar_margin, scroller_width) = if bar.show { (bar.width, bar.margin, bar.scroller_width) } else { (0, 0, 0) };
+    let bar_style = bar.clone();
+
+    scrollable(content)
+        .direction(scrollable::Direction::Vertical(
+            scrollable::Scrollbar::new()
+                .width(bar_width as f32)
+                .margin(bar_margin as f32)
+                .scroller_width(scroller_width as f32)
+                .spacing(if bar.show { 2. } else { 0. })
+        ))
+        .style(move |theme, status|
+        {
+            let scroller = match status
+            {
+                scrollable::Status::Dragged { .. } => bar_style.scroller_dragging_color,
+                scrollable::Status::Hovered { .. } => bar_style.scroller_hovered_color,
+                _                                  => bar_style.scroller_color
+            };
+            let mut style = scrollable::default(theme, status);
+            let rail = scrollable::Rail
+            {
+                background: Some(bar_style.rail_color.to_iced_color().into()),
+                border:     Border { color: bar_style.rail_border_color.to_iced_color(), width: bar_style.rail_border_width, radius: to_radius(bar_style.border_radius) },
+                scroller:   scrollable::Scroller
+                {
+                    background: scroller.to_iced_color().into(),
+                    border:     Border { color: bar_style.scroller_border_color.to_iced_color(), width: bar_style.scroller_border_width, radius: to_radius(bar_style.border_radius) }
+                }
+            };
+            style.vertical_rail = rail;
+            style
+        })
+        .height(Length::Fill)
+        .width(Length::Fill)
+        .into()
+}
+
+
+
 pub fn notification_history_window_view<'a>(app: &'a AppData) -> Element<'a, Message>
 {
     responsive(move |area|
@@ -368,43 +412,7 @@ fn panel_view<'a>(app: &'a AppData) -> Element<'a, Message>
     else
     {
         let cards = data.entries.iter().map(|entry| entry_card(app, entry));
-        let bar   = &cfg.scrollbar;
-        let (bar_width, bar_margin, scroller_width) = if bar.show { (bar.width, bar.margin, bar.scroller_width) } else { (0, 0, 0) };
-        let bar_style = bar.clone();
-
-        scrollable(column(cards).spacing(cfg.entry_spacing as f32))
-            .direction(scrollable::Direction::Vertical(
-                scrollable::Scrollbar::new()
-                    .width(bar_width as f32)
-                    .margin(bar_margin as f32)
-                    .scroller_width(scroller_width as f32)
-                    .spacing(if bar.show { 2. } else { 0. })
-            ))
-            .style(move |theme, status|
-            {
-                let scroller = match status
-                {
-                    scrollable::Status::Dragged { .. } => bar_style.scroller_dragging_color,
-                    scrollable::Status::Hovered { .. } => bar_style.scroller_hovered_color,
-                    _                                  => bar_style.scroller_color
-                };
-                let mut style = scrollable::default(theme, status);
-                let rail = scrollable::Rail
-                {
-                    background: Some(bar_style.rail_color.to_iced_color().into()),
-                    border:     Border { color: bar_style.rail_border_color.to_iced_color(), width: bar_style.rail_border_width, radius: to_radius(bar_style.border_radius) },
-                    scroller:   scrollable::Scroller
-                    {
-                        background: scroller.to_iced_color().into(),
-                        border:     Border { color: bar_style.scroller_border_color.to_iced_color(), width: bar_style.scroller_border_width, radius: to_radius(bar_style.border_radius) }
-                    }
-                };
-                style.vertical_rail = rail;
-                style
-            })
-            .height(Length::Fill)
-            .width(Length::Fill)
-            .into()
+        scroll_list(column(cards).spacing(cfg.entry_spacing as f32).into(), &cfg.scrollbar)
     };
 
     let background = match_color_or_gradient(cfg.background_gradient.as_ref(), cfg.background_color);

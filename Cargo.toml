@@ -10,7 +10,7 @@ name = "icebar"
 [dependencies]
 hyprland = { git = "https://github.com/hyprland-community/hyprland-rs", branch = "master" }
 iced = { version = "0.14.0", features = ["tokio", "image"] }
-tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "process", "time", "sync", "fs"] }
+tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "process", "time", "sync", "fs", "io-util"] }
 serde = { version = "1.0.230", features = ["derive"] }
 zbus = { version = "6.8.0", features = ["tokio"] }
 clap = { version = "4.6.10", features = ["derive"] }

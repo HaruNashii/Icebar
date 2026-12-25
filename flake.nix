@@ -60,6 +60,7 @@
                 power-profiles-daemon
                 pulseaudio
                 wireplumber
+                wl-clipboard
               ])}
           '';
 

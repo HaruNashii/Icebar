@@ -23,6 +23,7 @@ use crate::modules::
     clock_subscription::clock_subscription,
     power_profile::power_profile_subscription,
     notification_history::notification_history_subscription,
+    clipboard_history::clipboard_history_subscription,
     media_player::{media_player_subscription, media_player_position_subscription},
     tray::{TraySubscription, tray_stream},
     poll_subscriptions::{CpuPollConfig, cpu_subscription, RamPollConfig, ram_subscription, DiskPollConfig, disk_subscription, CpuTempPollConfig, cpu_temp_subscription, NetworkSpeedPollConfig, network_speed_subscription}
@@ -37,12 +38,13 @@ use crate::windows::volume_mixer::volume_mixer_subscription;
 pub fn subscription(app: &AppData) -> iced::Subscription<Message>
 {
     let has_mixer_action = |action: &ActionOnClick| matches!(action,
-        ActionOnClick::ShowVolumeOutputMixer | ActionOnClick::ShowVolumeInputMixer | ActionOnClick::ShowCalendar | ActionOnClick::ShowNotificationHistory
+        ActionOnClick::ShowVolumeOutputMixer | ActionOnClick::ShowVolumeInputMixer | ActionOnClick::ShowCalendar | ActionOnClick::ShowNotificationHistory | ActionOnClick::ShowClipboardHistory
     );
 
     let needs_cursor = app.modules_data.active_modules.contains(&Modules::Tray)
         || app.ron_config.auto_hide.is_some()
         || app.modules_data.active_modules.contains(&Modules::NotificationHistory)
+        || app.modules_data.active_modules.contains(&Modules::ClipboardHistory)
         || app.modules_data.active_modules.contains(&Modules::Clock) && (has_mixer_action(&app.ron_config.clock.action_on_left_click_clock)
         || has_mixer_action(&app.ron_config.clock.action_on_right_click_clock))
         || has_mixer_action(&app.ron_config.volume_output.action_on_left_click_volume_output)
@@ -186,6 +188,8 @@ pub fn subscription(app: &AppData) -> iced::Subscription<Message>
             }
 
             Modules::NotificationHistory => subs.push(iced::Subscription::run(notification_history_subscription)),
+
+            Modules::ClipboardHistory => subs.push(iced::Subscription::run_with(app.ron_config.clipboard_history.watch_config(), clipboard_history_subscription)),
 
             Modules::Tray => subs.push(iced::Subscription::run_with(TraySubscription, tray_stream)),
 

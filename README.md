@@ -69,17 +69,6 @@ Wayland Layer Surface
 
 ---
 
-## 🔔 Notification History
-
-
-Things to know:
-
-- Icebar only watches the session bus for `org.freedesktop.Notifications`, so your notification daemon (mako, dunst, SwayNC, KDE Plasma and others) keeps working as before.
-- Only notifications sent while icebar is running are recorded.
-- The history is stored in `~/.local/state/icebar/notification_history.json`, readable only by you. It can contain private text such as login codes. Set `notification_history_persist: false` to stop saving; an existing file is not deleted.
-
----
-
 ## 🖥 Supported Environments
 
 Icebar targets **smithay and wlroots based compositors**, including:
@@ -104,11 +93,23 @@ X11 is **not supported**.
 - wpctl (Volume Action handling) 
 - pactl (Volume Mixer Action handling) 
 - power-profiles-daemon (Power Profile Management)
+- wl-clipboard (Clipboard History)
 
 > ⚠️ **Audio stack note:** Icebar reads volume data via `libpulse` (PulseAudio) but controls volume via `wpctl` (PipeWire/WirePlumber). On systems running **pure PipeWire without the PulseAudio compatibility layer**, the volume display will not update even though scroll and mute controls work fine. To fix this, install `pipewire-pulse` (the package name may vary by distro), which provides the PulseAudio interface on top of PipeWire.
 
 
 `iced` provides a declarative UI model inspired by Elm architecture.
+
+---
+
+## 🔔 Notification History
+
+
+Things to know:
+
+- Icebar only watches the session bus for `org.freedesktop.Notifications`, so your notification daemon (mako, dunst, SwayNC, KDE Plasma and others) keeps working as before.
+- Only notifications sent while icebar is running are recorded.
+- The history is stored in `~/.local/state/icebar/notification_history.json`, readable only by you. It can contain private text such as login codes. Set `notification_history_persist: false` to stop saving; an existing file is not deleted.
 
 ---
 

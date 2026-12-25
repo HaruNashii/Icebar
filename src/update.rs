@@ -21,6 +21,8 @@ use crate::windows::
 use crate::{MAIN_ID, AppData, WindowInfo};
 use crate::modules::notification_history::{NotificationEvent, load_history, save_history};
 use crate::windows::notification_history_window::create_notification_history_window;
+use crate::modules::clipboard_history::{self, copy_to_clipboard};
+use crate::windows::clipboard_history_window::create_clipboard_history_window;
 use crate::helpers::{string::format_volume, misc::{is_active_module, validate_bar_data, define_bar_anchor_position}, workspaces::build_workspace_list, font::build_font, fs::check_if_config_file_exists, monitor::get_monitor_res};
 use crate::modules::focused_window::{read_focused_window_hypr, read_focused_window_sway, read_focused_window_niri, read_focused_window_cosmic};
 use crate::ron::read_ron_config;
@@ -134,6 +136,15 @@ pub enum Message
     ClearNotificationHistory,
     RemoveNotification(u64),
     MarkNotificationsRead,
+
+    ClipboardChanged(String),
+    ShowClipboardHistory,
+    CloseClipboardHistory,
+    ClearClipboardHistory,
+    ClipboardSearch(String),
+    CopyClipboardEntry(u64),
+    ToggleClipboardPin(u64),
+    RemoveClipboardEntry(u64),
 
     UpdatePowerProfile,
     CyclePowerProfile,
@@ -368,6 +379,7 @@ pub fn update(app: &mut AppData, message: Message) -> Task<Message>
             tasks.extend(mp_ids.into_iter().map(|id| Task::done(Message::RemoveWindow(id))));
 
             tasks.extend(close_notification_history(app));
+            tasks.extend(close_clipboard_history(app));
 
             maybe_restart_hide_timer(app);
 
@@ -483,6 +495,64 @@ pub fn update(app: &mut AppData, message: Message) -> Task<Message>
         {
             app.modules_data.notification_history_data.mark_all_read();
             save_history(app);
+        }
+
+        Message::ClipboardChanged(text) =>
+        {
+            let max = app.ron_config.clipboard_history.clipboard_history_max_entries;
+            if app.modules_data.clipboard_history_data.add(text, max, chrono::Utc::now().timestamp()) { clipboard_history::save_history(app); }
+        }
+
+        Message::ShowClipboardHistory =>
+        {
+            if app.modules_data.clipboard_history_data.window_open
+            {
+                let tasks = close_clipboard_history(app);
+                maybe_restart_hide_timer(app);
+                return Task::batch(tasks);
+            }
+            let close_others = update(app, Message::CloseContextMenuAndCalendar);
+            app.modules_data.clipboard_history_data.window_open = true;
+            return Task::batch([close_others, create_clipboard_history_window(app)]);
+        }
+
+        Message::CloseClipboardHistory =>
+        {
+            let tasks = close_clipboard_history(app);
+            maybe_restart_hide_timer(app);
+            return Task::batch(tasks);
+        }
+
+        Message::ClearClipboardHistory =>
+        {
+            app.modules_data.clipboard_history_data.clear_unpinned();
+            clipboard_history::save_history(app);
+        }
+
+        Message::ClipboardSearch(query) => { app.modules_data.clipboard_history_data.search = query; }
+
+        Message::CopyClipboardEntry(entry_id) =>
+        {
+            let Some(entry) = app.modules_data.clipboard_history_data.get(entry_id) else { return Task::none(); };
+            let command = app.ron_config.clipboard_history.clipboard_history_copy_command.clone();
+            let copy = Task::perform(copy_to_clipboard(command, entry.text.clone()), |_| Message::Nothing);
+            if !app.ron_config.clipboard_history_window.close_on_copy { return copy; }
+            let mut tasks = close_clipboard_history(app);
+            maybe_restart_hide_timer(app);
+            tasks.push(copy);
+            return Task::batch(tasks);
+        }
+
+        Message::ToggleClipboardPin(entry_id) =>
+        {
+            app.modules_data.clipboard_history_data.toggle_pin(entry_id);
+            clipboard_history::save_history(app);
+        }
+
+        Message::RemoveClipboardEntry(entry_id) =>
+        {
+            app.modules_data.clipboard_history_data.remove(entry_id);
+            clipboard_history::save_history(app);
         }
 
         Message::UpdatePowerProfile => return Task::perform(tokio::task::spawn_blocking(read_power_profile), |r| Message::PowerProfileFetched(r.ok().flatten())),
@@ -757,6 +827,12 @@ pub fn update(app: &mut AppData, message: Message) -> Task<Message>
             {
                 load_history(&mut modules_data.notification_history_data, &new_config.notification_history);
                 modules_data.notification_history_data.trim(new_config.notification_history.notification_history_max_entries);
+            }
+
+            if is_active_module(&active_modules, Modules::ClipboardHistory)
+            {
+                clipboard_history::load_history(&mut modules_data.clipboard_history_data, &new_config.clipboard_history);
+                modules_data.clipboard_history_data.trim(new_config.clipboard_history.clipboard_history_max_entries);
             }
 
             let old_config_parse_status = app.config_parsed_failed;
@@ -1314,7 +1390,8 @@ pub fn update(app: &mut AppData, message: Message) -> Task<Message>
                 || app.modules_data.volume_mixer_data.output_mixer_open
                 || app.modules_data.volume_mixer_data.input_mixer_open
                 || app.modules_data.media_player_window_data.is_open
-                || app.modules_data.notification_history_data.window_open;
+                || app.modules_data.notification_history_data.window_open
+                || app.modules_data.clipboard_history_data.window_open;
 
             if app.ron_config.auto_hide.is_some() && app.bar_visible && !popup_open
             {
@@ -1374,6 +1451,23 @@ fn close_notification_history(app: &mut AppData) -> Vec<Task<Message>>
 
 
 
+fn close_clipboard_history(app: &mut AppData) -> Vec<Task<Message>>
+{
+    if !app.modules_data.clipboard_history_data.window_open { return Vec::new(); }
+
+    app.modules_data.clipboard_history_data.window_open = false;
+    app.modules_data.clipboard_history_data.search.clear();
+
+    let ids: Vec<iced::window::Id> = app.ids.iter()
+        .filter(|(_, info)| **info == WindowInfo::ClipboardHistory)
+        .map(|(id, _)| *id)
+        .collect();
+    for id in &ids { app.ids.remove(id); }
+    ids.into_iter().map(|id| Task::done(Message::RemoveWindow(id))).collect()
+}
+
+
+
 fn maybe_restart_hide_timer(app: &mut AppData)
 {
     if app.cursor_on_bar { return; }
@@ -1385,7 +1479,8 @@ fn maybe_restart_hide_timer(app: &mut AppData)
         || app.modules_data.volume_mixer_data.output_mixer_open
         || app.modules_data.volume_mixer_data.input_mixer_open
         || app.modules_data.media_player_window_data.is_open
-                || app.modules_data.notification_history_data.window_open;
+                || app.modules_data.notification_history_data.window_open
+                || app.modules_data.clipboard_history_data.window_open;
 
     if !any_popup_still_open && app.hide_timer.is_none()
     {

@@ -22,7 +22,7 @@
 //   "NiriWorkspaces", "HyprWorkspaces", "SwayWorkspaces", "PlasmaWorkspaces", "CosmicWorkspaces",
 //   "MediaPlayerMetaData", "MediaPlayerButtons",
 //   "CustomModule(index)", "Image(index)",
-//   "CpuTemp", "Ram", "Cpu", "Disk", "PowerProfile", "NotificationHistory"
+//   "CpuTemp", "Ram", "Cpu", "Disk", "PowerProfile", "NotificationHistory", "ClipboardHistory"
 //   "VolumeOutput", "VolumeInput",
 //   "Network", "Clock", "Tray"
 //
@@ -84,7 +84,7 @@ BarConfig
         force_static_position_context_menu: None,
         left_modules:                       [CustomModule(0), Cpu, CpuTemp, Ram, Disk],
         center_modules:                     [Clock, MediaPlayerMetaData, MediaPlayerButtons],
-        right_modules:                      [PowerProfile, Tray, NotificationHistory, Network, VolumeOutput, VolumeInput],
+	right_modules:                      [PowerProfile, Tray, NotificationHistory, ClipboardHistory, Network, VolumeOutput, VolumeInput],
         apply_general_to_custom_modules:    true
     ),
 
@@ -1267,6 +1267,66 @@ BarConfig
         ram_button_shadow_y:               1.0,
         ram_button_shadow_blur:            3.0
     ),
+
+
+    // ================= CLIPBOARD HISTORY =================
+    // Add ClipboardHistory to a module list to enable it. Needs wl-clipboard
+    clipboard_history:
+    (
+        clipboard_history_format:                        "[Color=(120, 174, 237), String=󰅍] {count}",
+        clipboard_history_max_entries:                   50,      // pinned entries do not count
+        clipboard_history_max_entry_bytes:               100000,  // larger copies are skipped
+        clipboard_history_persist:                       false,   // true saves copied text to disk
+        clipboard_history_file:                          None,
+        clipboard_history_watch_command:                 ["wl-paste", "--watch", "sh", "-c", "cat >/dev/null; echo"],
+        clipboard_history_list_types_command:            ["wl-paste", "--list-types"],
+        clipboard_history_paste_command:                 ["wl-paste", "--no-newline", "--type", "text"],
+        clipboard_history_copy_command:                  ["wl-copy"],
+        clipboard_history_sensitive_types:               ["x-kde-passwordManagerHint"],
+        action_on_left_click_clipboard_history:          DefaultAction,
+        action_on_right_click_clipboard_history:         DefaultAction,
+        clipboard_history_padding:                       0,
+        clipboard_history_text_size:                     13,
+        clipboard_history_text_color:                    HEX("ffffff"),
+        clipboard_history_text_orientation:              Horizontal,
+        clipboard_history_button_color:                  HEX("303030"),
+        clipboard_history_button_hovered_color:          HEX("3d3d3d"),
+        clipboard_history_button_hovered_text_color:     HEX("ffffff"),
+        clipboard_history_button_pressed_text_color:     HEX("ffffff"),
+        clipboard_history_button_pressed_color:          HEX("1c1c1c"),
+        clipboard_history_border_color:                  HEX("3d3d3d"),
+        clipboard_history_border_size:                   1.0,
+        clipboard_history_border_radius:                 (6.0, 6.0, 6.0, 6.0),
+        clipboard_history_side_separator:                None,
+        clipboard_history_side_separator_color:          HEX("3d3d3d"),
+        clipboard_history_side_separator_width:          1.,
+        clipboard_history_side_separator_height:         18.,
+        clipboard_history_button_gradient_color:         None,
+        clipboard_history_button_hovered_gradient_color: None,
+        clipboard_history_button_pressed_gradient_color: None,
+        clipboard_history_button_shadow_color:           Some(RGBA((0, 0, 0, 50))),
+        clipboard_history_button_shadow_x:               0.0,
+        clipboard_history_button_shadow_y:               1.0,
+        clipboard_history_button_shadow_blur:            3.0
+    ),
+
+
+
+    // ================= CLIPBOARD HISTORY WINDOW =================
+    // Unset fields use their defaults. See the README for the full list
+    clipboard_history_window:
+    (
+        window_size:        (380, 480),
+        title_text:         "Clipboard",
+        header_order:       [Title, Fill, ClearAll, Close],   // also: Count
+        show_search:        true,
+        close_on_copy:      true,
+        preview_max_chars:  200,
+        preview_max_lines:  3,
+        // Elements: Content (click to copy), Time, Size, Pin, Delete, Fill
+        entry_rows:         [[Content], [Time, Fill, Pin, Delete]]
+    ),
+
 
 
     // ================= NOTIFICATION HISTORY =================
