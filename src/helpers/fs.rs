@@ -1367,12 +1367,10 @@ BarConfig
 
 
     // ================= NOTIFICATION HISTORY =================
-    // Add "NotificationHistory" to left_modules, center_modules or right_modules to enable it.
-    // It records notifications while icebar runs. Your notification daemon keeps working as before.
     notification_history:
     (
-        notification_history_format:                        " 󰂚 {count} ",
-        notification_history_format_unread:                 " 󰂞 {unread} ",
+        notification_history_format:                        "[Color=(120, 174, 237), String=󰂚] {count}",
+        notification_history_format_unread:                 "[Color=(120, 174, 237), String=󰂞] {unread}",
         notification_history_max_entries:                   100,
         notification_history_max_body_chars:                500,
         notification_history_persist:                       true,

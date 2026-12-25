@@ -1,3 +1,4 @@
+//==============================================================================================================================================
 // This file is auto-generated when icebar detects that the config file or config directory doesn't exist.
 //
 //===============================================================[  WARNINGS  ]=================================================================
@@ -1271,8 +1272,8 @@ BarConfig
     // ================= NOTIFICATION HISTORY =================
     notification_history:
     (
-        notification_history_format:                        " 󰂚 {count} ",
-        notification_history_format_unread:                 " 󰂞 {unread} ",
+        notification_history_format:                        "[Color=(120, 174, 237), String=󰂚] {count}",
+        notification_history_format_unread:                 "[Color=(120, 174, 237), String=󰂞] {unread}",
         notification_history_max_entries:                   100,
         notification_history_max_body_chars:                500,
         notification_history_persist:                       true,
@@ -2065,3 +2066,4 @@ BarConfig
     //    peek_size:      1,
     //))
 )
+
