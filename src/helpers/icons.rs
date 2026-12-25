@@ -115,7 +115,7 @@ pub fn try_load_icon(path: &std::path::Path) -> Option<(Vec<u8>, u32, u32)>
         Some("svg") =>
         {
             let opt = usvg::Options::default();
-            let tree = usvg::Tree::from_data(&bytes, &opt).ok()?;
+            let tree = usvg::Tree::from_data(&bytes, &opt, &usvg::Resolvers::default()).ok()?;
             let size = tree.size().to_int_size();
             let mut pixmap = Pixmap::new(size.width(), size.height())?;
             resvg::render(&tree, tiny_skia::Transform::identity(), &mut pixmap.as_mut());

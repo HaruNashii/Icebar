@@ -5,7 +5,7 @@ use std::{pin::Pin, collections::{HashMap, HashSet}, sync::Mutex};
 use tokio::sync::mpsc::{self, Sender};
 use serde::{Deserialize, Serialize};
 use futures_util::StreamExt;
-use zbus::zvariant::Value;
+use zbus::Variant;
 use std::sync::LazyLock;
 
 
@@ -22,7 +22,7 @@ use crate::AppData;
 
 
 // ============ TYPE'S ============
-type DBusMenuLayout = (i32, HashMap<String, zbus::zvariant::OwnedValue>, Vec<zbus::zvariant::OwnedValue>);
+type DBusMenuLayout = (i32, HashMap<String, zbus::OwnedVariant>, Vec<zbus::OwnedVariant>);
 
 
 
@@ -435,13 +435,13 @@ pub async fn start_watcher(sender: Sender<TrayEvent>) -> zbus::Result<()>
 
 
 
-fn extract_layout_node(id: i32, props: &HashMap<String, zbus::zvariant::OwnedValue>, children: &[zbus::zvariant::OwnedValue], out: &mut Vec<MenuItem>) 
+fn extract_layout_node(id: i32, props: &HashMap<String, zbus::OwnedVariant>, children: &[zbus::OwnedVariant], out: &mut Vec<MenuItem>) 
 {
     let get_str = |key: &str| -> Option<String> 
     {
         match &**props.get(key)? 
         {
-            Value::Str(s) => Some(s.to_string()),
+            Variant::Str(s) => Some(s.to_string()),
             _ => None
         }
     };
@@ -450,7 +450,7 @@ fn extract_layout_node(id: i32, props: &HashMap<String, zbus::zvariant::OwnedVal
     {
         match &**props.get(key)? 
         {
-            Value::Bool(b) => Some(*b),
+            Variant::Bool(b) => Some(*b),
             _ => None
         }
     };
@@ -556,7 +556,7 @@ pub async fn load_tray_menu(service: String, path: String) -> Result<(String, St
 {
     let conn = zbus::Connection::session().await?;
     let proxy = zbus::Proxy::new(&conn, service.as_str(), path.as_str(), "org.kde.StatusNotifierItem").await?;
-    let menu_path: zbus::zvariant::OwnedObjectPath = proxy.get_property("Menu").await?;
+    let menu_path: zbus::OwnedObjectPath = proxy.get_property("Menu").await?;
     let items = crate::tray::load_menu(&service, menu_path.as_str()).await.unwrap_or_default();
     Ok((service, menu_path.to_string(), items))
 }
@@ -578,7 +578,7 @@ pub async fn activate_menu_item(service: &str, menu_path: &str, id: i32) -> zbus
 {
     let conn = Connection::session().await?;
     let proxy = zbus::Proxy::new(&conn, service, menu_path, "com.canonical.dbusmenu").await?;
-    proxy.call_noreply("Event", &(id, "clicked", zbus::zvariant::Value::I32(0), 0u32)).await?;
+    proxy.call_noreply("Event", &(id, "clicked", zbus::Variant::I32(0), 0u32)).await?;
     Ok(())
 }
 
@@ -624,14 +624,14 @@ mod tests
 {
     use super::*;
     use crate::AppData;
-    use zbus::zvariant::{OwnedValue, Value};
+    use zbus::{OwnedVariant, Variant};
     use iced::{widget::button, Background, Color};
  
 
-    fn str_val(s: &str) -> OwnedValue { OwnedValue::try_from(Value::Str(s.into())).unwrap() }
-    fn bool_val(b: bool) -> OwnedValue { OwnedValue::try_from(Value::Bool(b)).unwrap() }
+    fn str_val(s: &str) -> OwnedVariant { OwnedVariant::try_from(Variant::Str(s.into())).unwrap() }
+    fn bool_val(b: bool) -> OwnedVariant { OwnedVariant::try_from(Variant::Bool(b)).unwrap() }
 
-    fn make_props(label: &str, visible: bool, enabled: bool, ty: &str) -> HashMap<String, OwnedValue>
+    fn make_props(label: &str, visible: bool, enabled: bool, ty: &str) -> HashMap<String, OwnedVariant>
     {
         let mut m = HashMap::new();
         m.insert("label".into(),   str_val(label));

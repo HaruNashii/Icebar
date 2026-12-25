@@ -10,17 +10,17 @@ name = "icebar"
 [dependencies]
 hyprland = { git = "https://github.com/hyprland-community/hyprland-rs", branch = "master" }
 iced = { version = "0.14.0", features = ["tokio", "image"] }
-tokio = { version = "1.53.1", features = ["rt-multi-thread", "macros", "process", "time", "sync"] }
-serde = { version = "1.0.229", features = ["derive"] }
-zbus = { version = "5.19.0", features = ["tokio"] }
-clap = { version = "4.6.6", features = ["derive"] }
+tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "process", "time", "sync", "fs"] }
+serde = { version = "1.0.230", features = ["derive"] }
+zbus = { version = "6.8.0", features = ["tokio"] }
+clap = { version = "4.6.10", features = ["derive"] }
 libpulse-binding = "2.30.1"
 iced_layershell = "0.19.1"
 tokio-stream = "0.1.19"
 futures-util = "0.3.34"
-display-info = "0.5.9"
+display-info = "0.5.10"
 async-stream = "0.3.6"
-serde_json = "1.0.151"
+serde_json = "1.0.157"
 niri-ipc = "26.4.0"
 cosmic-client-toolkit = "0.2.0"
 cosmic-protocols = { version = "0.2.0", default-features = false, features = ["client"] }
@@ -28,18 +28,18 @@ wayland-client = "0.31.15"
 wayland-protocols = { version = "0.32.13", features = ["client", "staging"] }
 tiny-skia = "0.12.0"
 chrono-tz = "0.10.4"
-anyhow = "1.0.102"
+anyhow = "1.0.105"
 futures = "0.3.34"
-chrono = "0.4.45"
+chrono = "0.4.46"
 swayipc = "4.0.0"
 strsim = "0.11.1"
 image = "0.25.10"
-notify = "8.2.0"
-resvg = "0.48.1"
+notify = "9.0.1"
+resvg = "0.51.0"
 home = "0.5.12"
-usvg = "0.48.1"
-ron = "0.12.2"
-libc = "0.2.189"
+usvg = "0.51.0"
+ron = "0.12.3"
+libc = "0.2.192"
 iced_gif = "0.14.0"
 
 [dev-dependencies]

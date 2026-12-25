@@ -1,5 +1,5 @@
 // ============ IMPORTS ============
-use zbus::{zvariant::OwnedObjectPath, Connection, Proxy};
+use zbus::{OwnedObjectPath, Connection, Proxy};
 use iced::{Subscription, widget::button};
 use futures::stream::BoxStream;
 use futures_util::StreamExt;
