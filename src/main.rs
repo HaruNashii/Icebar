@@ -126,7 +126,7 @@ pub fn main() -> Result<(), iced_layershell::Error>
     let preloaded_images = preload_image(&mut warning_err, &mut config_parsed_failed, &ron_config.image.images);
     let anchor_position = define_bar_anchor_position(&ron_config.general.bar_position);
     let monitor_res = get_monitor_res(ron_config.general.display.clone());
-    if is_active_module(&active_modules, Modules::Tray) { start_tray(ron_config.tray.tray_attention_icon); }
+    if is_active_module(&active_modules, Modules::Tray) { start_tray(ron_config.tray.tray_attention_icon, &ron_config.tray.tray_ignored_items); }
     if is_active_module(&active_modules, Modules::NiriWorkspaces) && ron_config.workspace.persistent_workspaces.is_some()
     {
         println!("\n=== Niri Workspaces Warning ===");

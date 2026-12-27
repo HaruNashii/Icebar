@@ -1,7 +1,7 @@
 // ============ IMPORTS ============
 use zbus::{Connection, fdo::DBusProxy, interface, message::Header, object_server::SignalEmitter};
 use iced::{Element, widget::{button, image, text}, futures::Stream};
-use std::{pin::Pin, collections::{HashMap, HashSet}, sync::Mutex};
+use std::{pin::Pin, collections::{HashMap, HashSet}, sync::{Mutex, RwLock}, time::Duration};
 use tokio::sync::mpsc::{self, Sender};
 use serde::{Deserialize, Serialize};
 use futures_util::StreamExt;
@@ -37,6 +37,16 @@ static TRAY_STATE: LazyLock<Mutex<TrayState>> = LazyLock::new(|| Mutex::new(Tray
 }));
 static TRAY_ATTENTION_ICON_ENABLED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(true);
+static TRAY_STARTED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+// Lowercase names from `tray_ignored_items`
+static TRAY_IGNORED: LazyLock<RwLock<Vec<String>>> = LazyLock::new(|| RwLock::new(Vec::new()));
+// Every item that registered (shown or ignored), by its `service|path` key
+static TRAY_ITEMS: LazyLock<Mutex<HashMap<String, TrayItemInfo>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+// Used to show/hide items again when the config is reloaded
+static TRAY_SENDER: LazyLock<Mutex<Option<Sender<TrayEvent>>>> = LazyLock::new(|| Mutex::new(None));
+static TRAY_RUNTIME: LazyLock<Mutex<Option<tokio::runtime::Handle>>> = LazyLock::new(|| Mutex::new(None));
 
 
 
@@ -47,6 +57,14 @@ struct TrayState
 {
     registered: HashSet<String>,
     owner_map:  HashMap<String, String>
+}
+
+#[derive(Default)]
+struct TrayItemInfo
+{
+    id:      String,
+    title:   String,
+    watched: bool
 }
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq)]
@@ -119,7 +137,8 @@ pub struct TrayConfig
     pub tray_button_shadow_x:              f32,
     pub tray_button_shadow_y:              f32,
     pub tray_button_shadow_blur:           f32,
-    pub tray_attention_icon:               bool
+    pub tray_attention_icon:               bool,
+    pub tray_ignored_items:                Vec<String>
 }
 
 impl Default for TrayConfig
@@ -150,7 +169,8 @@ impl Default for TrayConfig
             tray_button_shadow_x:              0.0,
             tray_button_shadow_y:              0.0,
             tray_button_shadow_blur:           0.0,
-            tray_attention_icon:               true
+            tray_attention_icon:               true,
+            tray_ignored_items:                Vec::new()
         }
     }
 }
@@ -173,9 +193,17 @@ pub fn tray_stream(_: &TraySubscription) -> Pin<Box<dyn Stream<Item = Message> +
 
 
 
-pub fn start_tray(attention_icon_enabled: bool) 
+pub fn start_tray(attention_icon_enabled: bool, ignored_items: &[String]) 
 {
     TRAY_ATTENTION_ICON_ENABLED.store(attention_icon_enabled, std::sync::atomic::Ordering::Relaxed);
+
+    // Already running (for example after a config reload): only apply the new ignore list
+    if TRAY_STARTED.swap(true, std::sync::atomic::Ordering::SeqCst)
+    {
+        apply_ignored_items(ignored_items);
+        return;
+    }
+    set_ignored_items(ignored_items);
 
     if TRAY_RECEIVER.lock().unwrap_or_else(|p| p.into_inner()).is_some() 
     {
@@ -209,17 +237,19 @@ pub fn start_tray(attention_icon_enabled: bool)
     }
     let (tx, rx) = mpsc::channel(32);
     *TRAY_RECEIVER.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(rx);
+    *TRAY_SENDER.lock().unwrap_or_else(|p| p.into_inner()) = Some(tx.clone());
 
     std::thread::spawn(move ||
     {
-        tokio::runtime::Builder::new_current_thread()
+        let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
-            .expect("tray runtime")
-            .block_on(async move
-            {
-                if let Err(e) = start_watcher(tx).await { eprintln!("Watcher failed: {e}"); }
-            });
+            .expect("tray runtime");
+        *TRAY_RUNTIME.lock().unwrap_or_else(|p| p.into_inner()) = Some(runtime.handle().clone());
+        runtime.block_on(async move
+        {
+            if let Err(e) = start_watcher(tx).await { eprintln!("Watcher failed: {e}"); }
+        });
     });
 }
 
@@ -256,24 +286,10 @@ impl StatusNotifierWatcher
             eprintln!("Failed to emit tray signal: {e}");
         }
         println!("\n=== Tray item registered ===\nService: '{dest}'\nPath: {path}");
-        let _ = self.sender.send(TrayEvent::ItemRegistered(combined.clone())).await;
 
-        let conn = self.connection.clone();
-        let sender_chan = self.sender.clone();
-        let combined_bg = combined.clone();
-        
-        tokio::spawn(async move {
-            if let Ok(icon) = fetch_icon(&conn, &combined_bg).await 
-            {
-                let _ = sender_chan.send(icon).await;
-            }
-            if let Some(attn) = fetch_attention_icon(&conn, &combined_bg, TRAY_ATTENTION_ICON_ENABLED.load(std::sync::atomic::Ordering::Relaxed)).await 
-            {
-                let _ = sender_chan.send(attn).await;
-            }
-        });
-
-        spawn_item_watcher(combined.clone(), self.sender.clone());
+        // Done in the background: the item may be waiting for our reply and could
+        // not answer our questions about its name until we have replied
+        tokio::spawn(handle_new_item(self.connection.clone(), combined, self.sender.clone()));
     }
 
     #[zbus(property)]
@@ -318,16 +334,7 @@ pub async fn start_watcher(sender: Sender<TrayEvent>) -> zbus::Result<()>
         {
             let combined = normalize_item(&item);
             println!("\n=== Tray item registered ===\nItem: '{combined}'");
-            let _ = sender.send(TrayEvent::ItemRegistered(combined.clone())).await;
-            if let Ok(icon) = fetch_icon(&connection, &combined).await
-            {
-                let _ = sender.send(icon).await;
-            }
-            if let Some(attn) = fetch_attention_icon(&connection, &combined, TRAY_ATTENTION_ICON_ENABLED.load(std::sync::atomic::Ordering::Relaxed)).await
-            {
-                let _ = sender.send(attn).await;
-            }
-            spawn_item_watcher(combined.clone(), sender.clone());
+            tokio::spawn(handle_new_item(connection.clone(), combined, sender.clone()));
         }
 
         let mut stream = watcher.receive_signal("StatusNotifierItemRegistered").await?;
@@ -345,23 +352,16 @@ pub async fn start_watcher(sender: Sender<TrayEvent>) -> zbus::Result<()>
                         if let Ok((raw,)) = msg.body().deserialize::<(String,)>()
                         {
                             let combined = normalize_item(&raw);
-                            let _ = sender.send(TrayEvent::ItemRegistered(combined.clone())).await;
-                            if let Ok(icon) = fetch_icon(&connection, &combined).await
-                            {
-                                let _ = sender.send(icon).await;
-                            }
-                            if let Some(attn) = fetch_attention_icon(&connection, &combined, TRAY_ATTENTION_ICON_ENABLED.load(std::sync::atomic::Ordering::Relaxed)).await
-                            {
-                                let _ = sender.send(attn).await;
-                            }
-                            spawn_item_watcher(combined.clone(), sender.clone());
+                            tokio::spawn(handle_new_item(connection.clone(), combined, sender.clone()));
                         }
                     }
                     Some(msg) = unregister_stream.next() => 
                     {
                         if let Ok((raw,)) = msg.body().deserialize::<(String,)>() 
                         {
-                            let _ = tx2.send(TrayEvent::ItemUnregistered(normalize_item(&raw))).await;
+                            let combined = normalize_item(&raw);
+                            forget_item(&combined);
+                            let _ = tx2.send(TrayEvent::ItemUnregistered(combined)).await;
                         }
                     }
                 }
@@ -421,6 +421,7 @@ pub async fn start_watcher(sender: Sender<TrayEvent>) -> zbus::Result<()>
                     {
                         eprintln!("Failed to emit tray unregistered signal: {e}");
                     }
+                    forget_item(&combined);
                     let _ = tx_clone.send(TrayEvent::ItemUnregistered(combined)).await;
                 }
             }
@@ -432,6 +433,139 @@ pub async fn start_watcher(sender: Sender<TrayEvent>) -> zbus::Result<()>
     std::future::pending::<()>().await;
     Ok(())
 }
+
+
+
+// ============ IGNORED ITEMS ============
+// `names` are the texts to check (the item's Id and Title). An entry of the ignore list
+// matches when it is part of a name, ignoring upper/lower case.
+// The entries in `ignored` must already be lowercase.
+fn matches_ignored(ignored: &[String], names: &[&str]) -> bool
+{
+    names.iter().any(|name|
+    {
+        let name = name.to_lowercase();
+        !name.is_empty() && ignored.iter().any(|entry| !entry.is_empty() && name.contains(entry.as_str()))
+    })
+}
+
+
+
+fn set_ignored_items(items: &[String])
+{
+    let cleaned: Vec<String> = items.iter().map(|s| s.trim().to_lowercase()).filter(|s| !s.is_empty()).collect();
+    *TRAY_IGNORED.write().unwrap_or_else(|p| p.into_inner()) = cleaned;
+}
+
+
+
+/// True when the tray item `combined` ("service|path") is hidden by `tray_ignored_items`
+pub fn is_ignored(combined: &str) -> bool
+{
+    let ignored = TRAY_IGNORED.read().unwrap_or_else(|p| p.into_inner()).clone();
+    let items   = TRAY_ITEMS.lock().unwrap_or_else(|p| p.into_inner());
+    let (id, title) = items.get(combined).map(|i| (i.id.as_str(), i.title.as_str())).unwrap_or(("", ""));
+    matches_ignored(&ignored, &[id, title])
+}
+
+
+
+// Called when the config is reloaded: items that are now ignored are removed by the
+// caller, and items that are not ignored any more are shown again here
+fn apply_ignored_items(items: &[String])
+{
+    set_ignored_items(items);
+
+    let handle = TRAY_RUNTIME.lock().unwrap_or_else(|p| p.into_inner()).clone();
+    let sender = TRAY_SENDER.lock().unwrap_or_else(|p| p.into_inner()).clone();
+    let (Some(handle), Some(sender)) = (handle, sender) else { return };
+
+    let known: Vec<String> = TRAY_ITEMS.lock().unwrap_or_else(|p| p.into_inner()).keys().cloned().collect();
+    let visible: Vec<String> = known.into_iter().filter(|combined| !is_ignored(combined)).collect();
+
+    handle.spawn(async move
+    {
+        let Ok(conn) = Connection::session().await else { return };
+        for combined in visible
+        {
+            show_item(conn.clone(), combined, sender.clone()).await;
+        }
+    });
+}
+
+
+
+fn forget_item(combined: &str)
+{
+    TRAY_ITEMS.lock().unwrap_or_else(|p| p.into_inner()).remove(combined);
+}
+
+
+
+// Remembers that the item's watcher is running. Returns true the first time only.
+fn mark_watched(combined: &str) -> bool
+{
+    let mut items = TRAY_ITEMS.lock().unwrap_or_else(|p| p.into_inner());
+    let info = items.entry(combined.to_string()).or_default();
+    !std::mem::replace(&mut info.watched, true)
+}
+
+
+
+async fn fetch_item_names(conn: &Connection, combined: &str) -> (String, String)
+{
+    let (service, path) = combined.split_once('|').unwrap_or((combined, "/StatusNotifierItem"));
+    let lookup = async
+    {
+        let proxy = zbus::Proxy::new(conn, service, path, "org.kde.StatusNotifierItem").await.ok()?;
+        let id    = proxy.get_property::<String>("Id").await.unwrap_or_default();
+        let title = proxy.get_property::<String>("Title").await.unwrap_or_default();
+        Some((id, title))
+    };
+    tokio::time::timeout(Duration::from_secs(2), lookup).await.ok().flatten().unwrap_or_default()
+}
+
+
+
+// Puts an item on the bar: tells the window about it, loads its icons and watches for changes
+async fn show_item(conn: Connection, combined: String, sender: Sender<TrayEvent>)
+{
+    let _ = sender.send(TrayEvent::ItemRegistered(combined.clone())).await;
+    if let Ok(icon) = fetch_icon(&conn, &combined).await
+    {
+        let _ = sender.send(icon).await;
+    }
+    if let Some(attn) = fetch_attention_icon(&conn, &combined, TRAY_ATTENTION_ICON_ENABLED.load(std::sync::atomic::Ordering::Relaxed)).await
+    {
+        let _ = sender.send(attn).await;
+    }
+    if mark_watched(&combined)
+    {
+        spawn_item_watcher(combined, sender);
+    }
+}
+
+
+
+// A new item appeared: look up its name, then show it unless it is on the ignore list
+async fn handle_new_item(conn: Connection, combined: String, sender: Sender<TrayEvent>)
+{
+    let (id, title) = fetch_item_names(&conn, &combined).await;
+    {
+        let mut items = TRAY_ITEMS.lock().unwrap_or_else(|p| p.into_inner());
+        let info = items.entry(combined.clone()).or_default();
+        info.id    = id.clone();
+        info.title = title.clone();
+    }
+
+    let ignored = is_ignored(&combined);
+    println!("\n=== Tray item ===\nId: '{id}'\nTitle: '{title}'{}", if ignored { "\nIgnored (tray_ignored_items)" } else { "" });
+    if ignored { return; }
+
+    show_item(conn, combined, sender).await;
+}
+
+
 
 
 
@@ -720,6 +854,65 @@ mod tests
 
  
  
+    // ---- tray_ignored_items ----
+
+    fn list(items: &[&str]) -> Vec<String> { items.iter().map(|s| s.to_string()).collect() }
+
+    #[test]
+    fn ignored_items_default_is_empty()
+    {
+        assert!(TrayConfig::default().tray_ignored_items.is_empty());
+    }
+
+    #[test]
+    fn ignored_matches_id_ignoring_case()
+    {
+        assert!(matches_ignored(&list(&["steam"]), &["Steam", ""]));
+    }
+
+    #[test]
+    fn ignored_matches_part_of_name()
+    {
+        assert!(matches_ignored(&list(&["discord"]), &["discord1", "Discord"]));
+    }
+
+    #[test]
+    fn ignored_matches_title_when_id_is_different()
+    {
+        assert!(matches_ignored(&list(&["nm-applet"]), &["chrome_status_icon_1", "NM-Applet"]));
+    }
+
+    #[test]
+    fn ignored_does_not_match_other_items()
+    {
+        assert!(!matches_ignored(&list(&["steam"]), &["spotify", "Spotify"]));
+    }
+
+    #[test]
+    fn ignored_empty_list_matches_nothing()
+    {
+        assert!(!matches_ignored(&[], &["steam", "Steam"]));
+    }
+
+    #[test]
+    fn ignored_empty_entry_does_not_match_everything()
+    {
+        assert!(!matches_ignored(&list(&[""]), &["steam", "Steam"]));
+    }
+
+    #[test]
+    fn ignored_item_without_names_is_never_ignored()
+    {
+        assert!(!matches_ignored(&list(&["steam"]), &["", ""]));
+    }
+
+    #[test]
+    fn config_reads_ignored_items_from_ron()
+    {
+        let cfg: TrayConfig = ron::from_str(r#"(tray_ignored_items: ["steam", "Discord"])"#).unwrap();
+        assert_eq!(cfg.tray_ignored_items, list(&["steam", "Discord"]));
+    }
+
     fn make_tray_app() -> AppData
     {
         let mut app = AppData { ..Default::default() };

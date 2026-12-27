@@ -887,7 +887,9 @@ pub fn update(app: &mut AppData, message: Message) -> Task<Message>
 
             if crate::helpers::misc::is_active_module(&app.modules_data.active_modules, crate::modules::data::Modules::Tray)
             {
-                crate::modules::tray::start_tray(app.ron_config.tray.tray_attention_icon);
+                crate::modules::tray::start_tray(app.ron_config.tray.tray_attention_icon, &app.ron_config.tray.tray_ignored_items);
+                // Remove icons that are now on the ignore list
+                app.modules_data.tray_icons.retain(|(_, combined)| !crate::modules::tray::is_ignored(combined));
             }
 
             return Task::batch(task_vec);

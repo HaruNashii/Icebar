@@ -181,7 +181,7 @@ BarConfig
         force_static_position_context_menu: None,
         left_modules:                       [CustomModule(0), Cpu, CpuTemp, Ram, Disk],
         center_modules:                     [Clock, MediaPlayerMetaData, MediaPlayerButtons],
-        right_modules:                      [PowerProfile, Tray, NotificationHistory, ClipboardHistory, Network, VolumeOutput, VolumeInput],
+	right_modules:                      [PowerProfile, Tray, NotificationHistory, ClipboardHistory, Network, VolumeOutput, VolumeInput],
         apply_general_to_custom_modules:    true
     ),
 
@@ -1173,6 +1173,10 @@ BarConfig
     tray:
     (
         tray_attention_icon:                true,
+        // Tray entries to hide. An entry is hidden when its name (the app's Id or Title)
+        // contains one of these texts, ignoring upper/lower case.
+        // The names are printed in the terminal when the app starts, e.g. tray_ignored_items: ["steam", "nm-applet"],
+        tray_ignored_items:                 [],
         tray_icon_size:                     19,
         tray_spacing:                       4,
         tray_button_size:                   4,
