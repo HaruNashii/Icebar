@@ -10,6 +10,7 @@ use std::{collections::HashSet, fs, path::PathBuf};
 use crate::helpers::
 {
     string::find_field_colon,
+    config_links::resolve_links,
     color::{ColorType, Gradient},
     ron_general::apply_general_settings,
     style::{SideOption, TextOrientation}
@@ -255,7 +256,11 @@ pub struct BarConfig
     pub notification_history_window: NotificationHistoryWindowConfig,
     pub clipboard_history:      ClipboardHistoryConfig,
     pub clipboard_history_window: ClipboardHistoryWindowConfig,
-    pub auto_hide:              Option<AutoHideConfig>
+    pub auto_hide:              Option<AutoHideConfig>,
+
+    // Files pulled in by "link_config", kept so they can be watched for changes
+    #[serde(skip)]
+    pub linked_files:           Vec<PathBuf>
 }
 
 
@@ -316,7 +321,22 @@ pub fn read_ron_config(different_config_path: Option<String>) -> RonReturn
         }
         Ok(content) =>
         {
-            match ron::from_str::<BarConfig>(&content)
+            let (content, linked_files) = match resolve_links(&path, &content, &sanitize_config)
+            {
+                Some(linked) =>
+                {
+                    if !linked.errors.is_empty()
+                    {
+                        config_failed = true;
+                        warning_logs = linked.errors.iter().map(|e| format!("WARNING: {e}")).collect::<Vec<_>>().join("\n");
+                        eprintln!("{warning_logs}");
+                    }
+                    (linked.content, linked.files)
+                }
+                None => (content, Vec::new())
+            };
+
+            let mut config = match ron::from_str::<BarConfig>(&content)
             {
                 Ok(cfg) =>
                 {
@@ -330,7 +350,9 @@ pub fn read_ron_config(different_config_path: Option<String>) -> RonReturn
                     eprintln!("{warning_logs}");
                     parse_with_fallback(&content)
                 }
-            }
+            };
+            config.linked_files = linked_files;
+            config
         }
     };
 
@@ -402,7 +424,19 @@ pub fn read_ron_config(different_config_path: Option<String>) -> RonReturn
 
 
 
-fn parse_with_fallback(content: &str) -> BarConfig
+fn sanitize_config(content: &str) -> Result<String, (String, String)>
+{
+    match ron::from_str::<BarConfig>(content)
+    {
+        Ok(_)    => Ok(content.to_string()),
+        Err(err) => Err((recover_content(content), format!("Config parse failed: {err}")))
+    }
+}
+
+
+
+// Keeps only the fields that can be parsed on their own
+fn recover_content(content: &str) -> String
 {
     let body = extract_outer_body(content);
     let top_level = collect_fields(&body);
@@ -432,7 +466,15 @@ fn parse_with_fallback(content: &str) -> BarConfig
         eprintln!("WARNING: Skipping field '{}': could not recover any valid value", field_name);
     }
 
-    let clean_ron = format!("({})", good_fields.join(", "));
+    // One field per line, as collect_fields() is line based
+    format!("(\n{}\n)", good_fields.join(",\n"))
+}
+
+
+
+fn parse_with_fallback(content: &str) -> BarConfig
+{
+    let clean_ron = recover_content(content);
     match ron::from_str::<BarConfig>(&clean_ron)
     {
         Ok(cfg) =>

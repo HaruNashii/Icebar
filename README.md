@@ -223,6 +223,37 @@ bar {
 
 ---
 
+## 🔗 Splitting the Config
+
+`config.ron` can pull in other files with `link_config`:
+
+```ron
+(
+    link_config: ["/home/user/clock.ron", "~/folder/tray.ron", "modules/cpu.ron"],
+
+    general: (
+        right_modules: [Cpu, Tray, Clock],
+    ),
+)
+```
+
+Each linked file uses the same format as `config.ron`, with only the parts you need:
+
+```ron
+(
+    clock: (
+        // your clock options
+    ),
+)
+```
+
+- Relative paths start from the folder of the file that contains the link.
+- Options are merged one by one. `config.ron` overrides linked files, and later links override earlier ones. Lists are replaced, not appended.
+- Linked files can link other files.
+- Linked files are watched, so saving one reloads the bar.
+
+---
+
 ## 🎨 Theme Switcher
 
 Icebar includes a bash script that lets you manage and apply themes from a collection of preset configurations.

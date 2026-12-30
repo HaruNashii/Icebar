@@ -14,14 +14,16 @@ use crate::update::Message;
 
 
 // ============ FUNCTIONS ============
-pub fn config_file_watcher(reload_interval: u64, cli_config: Option<String>) -> iced::Subscription<Message> { iced::Subscription::run_with((reload_interval, cli_config), config_watcher_stream) }
+// The subscription restarts whenever the list of linked files changes
+pub fn config_file_watcher(reload_interval: u64, cli_config: Option<String>, linked_files: Vec<PathBuf>) -> iced::Subscription<Message> { iced::Subscription::run_with((reload_interval, cli_config, linked_files), config_watcher_stream) }
 
 
 
-fn config_watcher_stream(data: &(u64, Option<String>)) -> Pin<Box<dyn futures::Stream<Item = Message> + Send>>
+fn config_watcher_stream(data: &(u64, Option<String>, Vec<PathBuf>)) -> Pin<Box<dyn futures::Stream<Item = Message> + Send>>
 {
     let reload_interval = data.0;
     let cli_config = data.1.clone();
+    let linked_files = data.2.clone();
     Box::pin(async_stream::stream!
     {
         let config_path = if let Some(user_config_path) = cli_config
@@ -49,9 +51,12 @@ fn config_watcher_stream(data: &(u64, Option<String>)) -> Pin<Box<dyn futures::S
         {
             home::home_dir().unwrap_or_default().join(".config/icebar/config.ron")
         };
-        let watch_dir = config_path.parent().map(|p| p.to_path_buf()).unwrap_or_else(|| config_path.clone());
+        let mut watched_files = linked_files;
+        watched_files.push(config_path);
+        let mut watch_dirs: Vec<PathBuf> = watched_files.iter().map(|f| f.parent().map(|p| p.to_path_buf()).unwrap_or_else(|| f.clone())).collect();
+        watch_dirs.sort();
+        watch_dirs.dedup();
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
-        let config_path_for_filter = config_path.clone();
 
         let (shutdown_tx, shutdown_rx) = std::sync::mpsc::channel::<()>();
 
@@ -62,7 +67,7 @@ fn config_watcher_stream(data: &(u64, Option<String>)) -> Pin<Box<dyn futures::S
             {
                 if let Ok(event) = res
                 {
-                    let affects_config = event.paths.iter().any(|p| p == &config_path_for_filter);
+                    let affects_config = event.paths.iter().any(|p| watched_files.contains(p));
                     if !affects_config { return; }
 
                     match event.kind
@@ -77,7 +82,9 @@ fn config_watcher_stream(data: &(u64, Option<String>)) -> Pin<Box<dyn futures::S
                 Err(_) => return
             };
 
-            if watcher.watch(&watch_dir, RecursiveMode::NonRecursive).is_err()
+            // A linked file may point to a missing directory, so keep any watch that works
+            let watching = watch_dirs.iter().filter(|dir| watcher.watch(dir, RecursiveMode::NonRecursive).is_ok()).count();
+            if watching == 0
             {
                 return;
             }

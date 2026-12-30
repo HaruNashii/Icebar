@@ -16,6 +16,19 @@
 //==============================================================================================================================================
 //
 //
+//==============================================================[  LINKING CONFIGS  ]===========================================================
+// This config can be split into several files and imported with "link_config".
+// Put it inside the outer parentheses of this file, for example:
+//
+//   link_config: ["/home/user/clock.ron", "~/folder/tray.ron", "modules/cpu.ron"],
+//
+// - A linked file uses the same format as this one, with only the parts you need, for example: (clock: ( ... ))
+// - Relative paths start from the folder of the file that contains the link.
+// - Options are merged one by one. This file overrides linked files, and later links override earlier ones.
+//   Lists are replaced, not appended.
+// - An option only comes from a linked file if it isn't set here, so remove or comment out the ones you move.
+// - Linked files can link other files, and saving any of them reloads the bar.
+//
 //=================================================================[  TIPS  ]===================================================================
 // All possible modules:
 //   "FocusedWindowSway", "FocusedWindowHypr", "FocusedWindowNiri", "FocusedWindowCosmic",
