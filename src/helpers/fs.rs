@@ -132,7 +132,7 @@ pub fn check_if_config_file_exists(different_config_path: Option<String>) -> Opt
 //   "NiriWorkspaces", "HyprWorkspaces", "SwayWorkspaces", "PlasmaWorkspaces", "CosmicWorkspaces",
 //   "MediaPlayerMetaData", "MediaPlayerButtons",
 //   "CustomModule(index)", "Image(index)",
-//   "CpuTemp", "Ram", "Cpu", "Disk", "PowerProfile", "NotificationHistory", "ClipboardHistory"
+//   "CpuTemp", "Battery", "Ram", "Cpu", "Disk", "PowerProfile", "NotificationHistory", "ClipboardHistory"
 //   "VolumeOutput", "VolumeInput",
 //   "Network", "Clock", "Tray"
 //
@@ -205,7 +205,7 @@ BarConfig
         force_static_position_context_menu: None,
         left_modules:                       [CustomModule(0), Cpu, CpuTemp, Ram, Disk],
         center_modules:                     [Clock, MediaPlayerMetaData, MediaPlayerButtons],
-	right_modules:                      [PowerProfile, Tray, NotificationHistory, ClipboardHistory, Network, VolumeOutput, VolumeInput],
+	right_modules:                      [PowerProfile, Tray, Battery, NotificationHistory, ClipboardHistory, Network, VolumeOutput, VolumeInput],
         apply_general_to_custom_modules:    true
     ),
 
@@ -1358,6 +1358,71 @@ BarConfig
         cpu_temp_button_shadow_x:               0.0,
         cpu_temp_button_shadow_y:               1.0,
         cpu_temp_button_shadow_blur:            3.0
+    ),
+
+
+
+    battery:
+    (
+        battery_format:                        "[Color=(120, 174, 237), String={icon}]  {percent}%",
+        battery_update_interval:               2500,
+        action_on_left_click_battery:          DefaultAction,
+        action_on_right_click_battery:         DefaultAction,
+        battery_padding:                       7,
+        battery_text_size:                     13,
+        battery_text_color:                    HEX("ffffff"),
+        battery_text_orientation:              Horizontal,
+        battery_button_color:                  HEX("303030"),
+        battery_button_hovered_color:          HEX("3d3d3d"),
+        battery_button_hovered_text_color:     HEX("ffffff"),
+        battery_button_pressed_text_color:     HEX("ffffff"),
+        battery_button_pressed_color:          HEX("1c1c1c"),
+        battery_border_color:                  HEX("3d3d3d"),
+        battery_border_size:                   1.0,
+        battery_border_radius:                 (6.0, 6.0, 6.0, 6.0),
+        battery_side_separator:                None,
+        battery_side_separator_color:          HEX("3d3d3d"),
+        battery_side_separator_width:          1.,
+        battery_side_separator_height:         18.,
+        battery_button_gradient_color:         None,
+        battery_button_hovered_gradient_color: None,
+        battery_button_pressed_gradient_color: None,
+        battery_button_shadow_color:           Some(RGBA((0, 0, 0, 50))),
+        battery_button_shadow_x:               0.0,
+        battery_button_shadow_y:               1.0,
+        battery_button_shadow_blur:            3.0,
+
+        // Placeholders for formats: {icon} {percent} {status} {time} {power}
+        // State formats/colors override the normal ones when set (None = inherit).
+        // Left click with DefaultAction switches to battery_format_alt.
+        // battery_device: None combines all batteries, or e.g. Some("BAT0").
+        // battery_no_battery_text: None hides the module when there is no battery.
+        battery_device:                             None,
+        battery_format_alt:                         "{icon} {status} {time} {power}W",
+        battery_charging_format:                    None,
+        battery_full_format:                        None,
+        battery_warning_format:                     None,
+        battery_critical_format:                    None,
+        battery_no_battery_text:                    Some("[Color=(120, 174, 237), String=] Has No Battery"),
+        battery_icons:                              ["", "", "", "", ""],
+        battery_charging_icons:                     [""],
+        battery_warning_level:                      30,
+        battery_critical_level:                     15,
+        battery_time_format:                        "{h}h {m}m",
+        battery_time_unknown_text:                  "--",
+        battery_status_charging_text:               "Charging",
+        battery_status_discharging_text:            "Discharging",
+        battery_status_full_text:                   "Full",
+        battery_status_plugged_text:                "Plugged",
+        battery_status_unknown_text:                "Unknown",
+        battery_charging_text_color:                Some(HEX("8ff0a4")),
+        battery_charging_button_color:              None,
+        battery_full_text_color:                    None,
+        battery_full_button_color:                  None,
+        battery_warning_text_color:                 Some(HEX("f9c74f")),
+        battery_warning_button_color:               None,
+        battery_critical_text_color:                Some(HEX("ff6b6b")),
+        battery_critical_button_color:              None
     ),
 
 

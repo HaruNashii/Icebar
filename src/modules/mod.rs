@@ -24,3 +24,4 @@ pub mod data;
 pub mod disk;
 pub mod cpu;
 pub mod ram;
+pub mod battery;

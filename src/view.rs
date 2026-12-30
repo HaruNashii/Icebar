@@ -7,7 +7,7 @@ use iced_gif::gif;
 
 
 // ============ CRATES ============
-use crate::{helpers::{misc::{create_button_container, create_button_container_without_hover_message, ButtonStyles}, string::{convert_text_to_rich_text, convert_text_to_rich_text_ellipsized}, style::{apply_separator, bar_style, orient_text}}, modules::{cpu::define_cpu_style, cpu_temp::define_cpu_temp_style, focused_window::{define_focused_window_style, define_focused_window_text}, ram::define_ram_style, volume::define_volume_text}};
+use crate::{helpers::{misc::{create_button_container, create_button_container_without_hover_message, ButtonStyles}, string::{convert_text_to_rich_text, convert_text_to_rich_text_ellipsized}, style::{apply_separator, bar_style, orient_text}}, modules::{cpu::define_cpu_style, cpu_temp::define_cpu_temp_style, battery::define_battery_style, focused_window::{define_focused_window_style, define_focused_window_text}, ram::define_ram_style, volume::define_volume_text}};
 use crate::modules::{image::{PreloadedImage, define_image_style}, disk::define_disk_style, clock::define_clock_style, custom_modules::{define_custom_module_style, define_custom_module_text}, data::Modules, group_of_modules::group_container_style, media_player::{create_media_button, define_button_data, define_media_player_buttons_text, define_media_player_metadata_style, define_media_player_metadata_text}, network::{define_network_style, define_network_text}, power_profile::{define_power_profile_rich_text, define_power_profile_style}, tray::{define_tray_icon, define_tray_style}, volume::{define_volume_input_style, define_volume_output_style}, workspaces::{build_workspace_style, define_workspaces_size, define_workspaces_style, define_workspaces_text}};
 use crate::ron::{ActionOnClick, BarPosition};
 use crate::windows::context_menu::context_menu_view;
@@ -477,6 +477,32 @@ fn build_modules_with_spacing<'a>(list_of_modules: &'a Vec<Modules>, app: &'a Ap
                     app.ron_config.cpu_temp.cpu_temp_side_separator_color.to_iced_color(),
                     app.ron_config.cpu_temp.cpu_temp_side_separator_width,
                     app.ron_config.cpu_temp.cpu_temp_side_separator_height
+                )
+            },
+             
+             
+            Modules::Battery =>
+            {
+                let left_click_metadata_message: Message  = match &app.ron_config.battery.action_on_left_click_battery  { ActionOnClick::ToggleAltClockAndCycleClockTimezones => Message::ToggleAltClockAndCycleClockTimeZones, ActionOnClick::CycleClockTimezones => Message::CycleClockTimeZones, ActionOnClick::Nothing => Message::Nothing, ActionOnClick::DefaultAction => Message::ToggleAltBattery, ActionOnClick::ShowCalendar => Message::ShowCalendar, ActionOnClick::ShowNotificationHistory => Message::ShowNotificationHistory, ActionOnClick::ShowClipboardHistory => Message::ShowClipboardHistory, ActionOnClick::ShowVolumeOutputMixer => Message::ShowVolumeOutputMixer, ActionOnClick::ShowVolumeInputMixer => Message::ShowVolumeInputMixer, ActionOnClick::ShowMediaPlayerWindow => Message::ShowMediaPlayerWindow, ActionOnClick::CustomAction(custom_action) => Message::CreateCustomModuleCommand((None, custom_action.to_vec(), "Battery Custom Action".to_string(), true, false)) };
+                let right_click_metadata_message: Message = match &app.ron_config.battery.action_on_right_click_battery { ActionOnClick::ToggleAltClockAndCycleClockTimezones => Message::ToggleAltClockAndCycleClockTimeZones, ActionOnClick::CycleClockTimezones => Message::CycleClockTimeZones, ActionOnClick::Nothing => Message::Nothing, ActionOnClick::DefaultAction => Message::Nothing, ActionOnClick::ShowCalendar => Message::ShowCalendar, ActionOnClick::ShowNotificationHistory => Message::ShowNotificationHistory, ActionOnClick::ShowClipboardHistory => Message::ShowClipboardHistory, ActionOnClick::ShowVolumeOutputMixer => Message::ShowVolumeOutputMixer, ActionOnClick::ShowVolumeInputMixer => Message::ShowVolumeInputMixer, ActionOnClick::ShowMediaPlayerWindow => Message::ShowMediaPlayerWindow, ActionOnClick::CustomAction(custom_action) => Message::CreateCustomModuleCommand((None, custom_action.to_vec(), "Battery Custom Action".to_string(), false, false)) };
+                let data = &app.modules_data.battery_data;
+                // No battery (and no placeholder text configured): draw nothing.
+                let Some(current) = &data.current else { continue };
+                let text_to_send = if data.show_alt { &current.alt_text } else { &current.text };
+                let colored_battery = convert_text_to_rich_text::<Message>(text_to_send);
+                let inner = create_button_container_without_hover_message(app, app.ron_config.battery.battery_padding, (colored_battery, app.ron_config.battery.battery_text_size), left_click_metadata_message, right_click_metadata_message, ButtonStyles::from_fn(app, define_battery_style));
+             
+                apply_separator
+                (
+                    match axis
+                    {
+                        Axis::Horizontal => row([inner]).align_y(Alignment::Center).into(),
+                        Axis::Vertical   => column([inner]).align_x(Alignment::Center).into()
+                    },
+                    app.ron_config.battery.battery_side_separator,
+                    app.ron_config.battery.battery_side_separator_color.to_iced_color(),
+                    app.ron_config.battery.battery_side_separator_width,
+                    app.ron_config.battery.battery_side_separator_height
                 )
             },
              

@@ -13,6 +13,7 @@ use crate::modules::cpu::{read_cpu_snapshot, compute_cpu_usage, CpuSnapshot};
 use crate::modules::ram::read_ram_data;
 use crate::modules::disk::read_disk_data;
 use crate::modules::cpu_temp::read_cpu_temp;
+use crate::modules::battery::{poll_battery, BatteryConfig, BatteryText};
 use crate::modules::network::{read_rx_tx, active_iface_from_proc};
 
 
@@ -231,6 +232,41 @@ pub fn cpu_temp_subscription(cfg: &CpuTempPollConfig) -> Pin<Box<dyn futures::St
                     yield Message::CpuTempTextChanged(text);
                 }
             }
+        }
+    })
+}
+
+
+
+/// Hashed by its serialized settings, since colors and floats aren't hashable.
+#[derive(Clone)]
+pub struct BatteryPollConfig
+{
+    pub config: BatteryConfig
+}
+
+impl std::hash::Hash for BatteryPollConfig
+{
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) { format!("{:?}", self.config).hash(state); }
+}
+
+pub fn battery_subscription(cfg: &BatteryPollConfig) -> Pin<Box<dyn futures::Stream<Item = Message> + Send>>
+{
+    let cfg = cfg.config.clone();
+    Box::pin(async_stream::stream!
+    {
+        let interval = Duration::from_millis(cfg.battery_update_interval.max(1));
+        let mut last: Option<Option<BatteryText>> = None;
+        loop
+        {
+            let cfg_clone = cfg.clone();
+            let polled = tokio::task::spawn_blocking(move || poll_battery(&cfg_clone)).await.ok();
+            if let Some(current) = polled.filter(|current| last.as_ref() != Some(current))
+            {
+                last = Some(current.clone());
+                yield Message::BatteryChanged(current);
+            }
+            tokio::time::sleep(interval).await;
         }
     })
 }

@@ -26,7 +26,7 @@ use crate::modules::
     clipboard_history::clipboard_history_subscription,
     media_player::{media_player_subscription, media_player_position_subscription},
     tray::{TraySubscription, tray_stream},
-    poll_subscriptions::{CpuPollConfig, cpu_subscription, RamPollConfig, ram_subscription, DiskPollConfig, disk_subscription, CpuTempPollConfig, cpu_temp_subscription, NetworkSpeedPollConfig, network_speed_subscription}
+    poll_subscriptions::{CpuPollConfig, cpu_subscription, RamPollConfig, ram_subscription, DiskPollConfig, disk_subscription, CpuTempPollConfig, cpu_temp_subscription, BatteryPollConfig, battery_subscription, NetworkSpeedPollConfig, network_speed_subscription}
 };
 use crate::windows::volume_mixer::volume_mixer_subscription;
 
@@ -57,6 +57,8 @@ pub fn subscription(app: &AppData) -> iced::Subscription<Message>
         || has_mixer_action(&app.ron_config.cpu.action_on_right_click_cpu))
         || app.modules_data.active_modules.contains(&Modules::CpuTemp) && (has_mixer_action(&app.ron_config.cpu_temp.action_on_left_click_cpu_temp)
         || has_mixer_action(&app.ron_config.cpu_temp.action_on_right_click_cpu_temp))
+        || app.modules_data.active_modules.contains(&Modules::Battery) && (has_mixer_action(&app.ron_config.battery.action_on_left_click_battery)
+        || has_mixer_action(&app.ron_config.battery.action_on_right_click_battery))
         || (app.modules_data.active_modules.contains(&Modules::MediaPlayerMetaData) || app.modules_data.active_modules.contains(&Modules::MediaPlayerButtons))
             && (has_mixer_action(&app.ron_config.media_player_metadata.action_on_left_click_media_player_metadata)
             || has_mixer_action(&app.ron_config.media_player_metadata.action_on_right_click_media_player_metadata))
@@ -155,6 +157,12 @@ pub fn subscription(app: &AppData) -> iced::Subscription<Message>
                     orientation: app.ron_config.cpu_temp.cpu_temp_text_orientation
                 };
                 subs.push(iced::Subscription::run_with(cfg, cpu_temp_subscription));
+            }
+
+            Modules::Battery =>
+            {
+                let cfg = BatteryPollConfig { config: app.ron_config.battery.clone() };
+                subs.push(iced::Subscription::run_with(cfg, battery_subscription));
             }
 
             Modules::Network =>

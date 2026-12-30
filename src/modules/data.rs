@@ -1,4 +1,5 @@
 // ============ IMPORTS ============
+use crate::modules::battery::BatteryData;
 use serde::{Serialize, Deserialize};
 use std::collections::HashSet;
 use iced::widget::image;
@@ -41,6 +42,7 @@ pub enum Modules
     VolumeInput,
     Network,
     CpuTemp,
+    Battery,
     Clock,
     Tray,
     Disk,
@@ -68,6 +70,7 @@ pub struct ModulesData
     pub ram_text: String,
     pub disk_text: String,
     pub cpu_temp_text: String,
+    pub battery_data: BatteryData,
     pub volume_mixer_data: VolumeMixerData,
     pub mixer_state: MixerState,
     pub media_player_window_data: MediaPlayerWindowData,

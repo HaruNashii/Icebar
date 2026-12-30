@@ -155,6 +155,8 @@ pub enum Message
     RamTextChanged(String),
     DiskTextChanged(String),
     CpuTempTextChanged(String),
+    BatteryChanged(Option<crate::modules::battery::BatteryText>),
+    ToggleAltBattery,
     NetworkSpeedChanged(u64, u64),
 
     UpdateFocusedWindowNiri,
@@ -452,6 +454,8 @@ pub fn update(app: &mut AppData, message: Message) -> Task<Message>
         Message::RamTextChanged(text)     => { app.modules_data.ram_text      = text; }
         Message::DiskTextChanged(text)    => { app.modules_data.disk_text     = text; }
         Message::CpuTempTextChanged(text) => { app.modules_data.cpu_temp_text = text; }
+        Message::BatteryChanged(current)  => { app.modules_data.battery_data.current = current; }
+        Message::ToggleAltBattery         => { app.modules_data.battery_data.show_alt = !app.modules_data.battery_data.show_alt; }
 
         Message::NetworkSpeedChanged(rx, tx) =>
         {

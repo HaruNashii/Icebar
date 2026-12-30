@@ -16,6 +16,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.focused_window.focused_window_padding                            = v;
         ron_config.cpu.cpu_padding                                                  = v;
         ron_config.cpu_temp.cpu_temp_padding                                        = v;
+        ron_config.battery.battery_padding                                        = v;
         ron_config.ram.ram_padding                                                  = v;
         ron_config.network.network_padding                                          = v;
         ron_config.volume_output.volume_output_padding                              = v;
@@ -34,6 +35,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.focused_window.focused_window_text_size                          = v;
         ron_config.cpu.cpu_text_size                                                = v;
         ron_config.cpu_temp.cpu_temp_text_size                                      = v;
+        ron_config.battery.battery_text_size                                      = v;
         ron_config.ram.ram_text_size                                                = v;
         ron_config.network.network_text_size                                        = v;
         ron_config.volume_output.volume_output_text_size                            = v;
@@ -53,6 +55,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.focused_window.focused_window_text_orientation                   = v;
         ron_config.cpu.cpu_text_orientation                                         = v;
         ron_config.cpu_temp.cpu_temp_text_orientation                               = v;
+        ron_config.battery.battery_text_orientation                               = v;
         ron_config.ram.ram_text_orientation                                         = v;
         ron_config.network.network_text_orientation                                 = v;
         ron_config.volume_output.volume_output_text_orientation                     = v;
@@ -72,6 +75,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.focused_window.focused_window_text_color                         = v;
         ron_config.cpu.cpu_text_color                                               = v;
         ron_config.cpu_temp.cpu_temp_text_color                                     = v;
+        ron_config.battery.battery_text_color                                     = v;
         ron_config.ram.ram_text_color                                               = v;
         ron_config.network.network_text_color                                       = v;
         ron_config.volume_output.volume_output_text_color                           = v;
@@ -92,6 +96,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.focused_window.focused_window_button_color          = v;
         ron_config.cpu.cpu_button_color                     = v;
         ron_config.cpu_temp.cpu_temp_button_color                = v;
+        ron_config.battery.battery_button_color                = v;
         ron_config.ram.ram_button_color                     = v;
         ron_config.network.network_button_color                 = v;
         ron_config.volume_output.volume_output_button_color           = v;
@@ -112,6 +117,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.focused_window.focused_window_button_hovered_color          = v;
         ron_config.cpu.cpu_button_hovered_color                     = v;
         ron_config.cpu_temp.cpu_temp_button_hovered_color                = v;
+        ron_config.battery.battery_button_hovered_color                = v;
         ron_config.ram.ram_button_hovered_color                     = v;
         ron_config.network.network_button_hovered_color                 = v;
         ron_config.volume_output.volume_output_button_hovered_color           = v;
@@ -132,6 +138,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.focused_window.focused_window_button_hovered_text_color         = v;
         ron_config.cpu.cpu_button_hovered_text_color                    = v;
         ron_config.cpu_temp.cpu_temp_button_hovered_text_color               = v;
+        ron_config.battery.battery_button_hovered_text_color               = v;
         ron_config.ram.ram_button_hovered_text_color                    = v;
         ron_config.network.network_button_hovered_text_color                = v;
         ron_config.volume_output.volume_output_button_hovered_text_color          = v;
@@ -152,6 +159,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.focused_window.focused_window_button_pressed_text_color         = v;
         ron_config.cpu.cpu_button_pressed_text_color                    = v;
         ron_config.cpu_temp.cpu_temp_button_pressed_text_color               = v;
+        ron_config.battery.battery_button_pressed_text_color               = v;
         ron_config.ram.ram_button_pressed_text_color                    = v;
         ron_config.network.network_button_pressed_text_color                = v;
         ron_config.volume_output.volume_output_button_pressed_text_color          = v;
@@ -172,6 +180,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.focused_window.focused_window_button_pressed_color          = v;
         ron_config.cpu.cpu_button_pressed_color                     = v;
         ron_config.cpu_temp.cpu_temp_button_pressed_color                = v;
+        ron_config.battery.battery_button_pressed_color                = v;
         ron_config.ram.ram_button_pressed_color                     = v;
         ron_config.network.network_button_pressed_color                 = v;
         ron_config.volume_output.volume_output_button_pressed_color           = v;
@@ -192,6 +201,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.focused_window.focused_window_border_color         = v;
         ron_config.cpu.cpu_border_color                    = v;
         ron_config.cpu_temp.cpu_temp_border_color               = v;
+        ron_config.battery.battery_border_color               = v;
         ron_config.ram.ram_border_color                    = v;
         ron_config.network.network_border_color                = v;
         ron_config.volume_output.volume_output_border_color          = v;
@@ -212,6 +222,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.focused_window.focused_window_border_size           = v;
         ron_config.cpu.cpu_border_size                      = v;
         ron_config.cpu_temp.cpu_temp_border_size                 = v;
+        ron_config.battery.battery_border_size                 = v;
         ron_config.ram.ram_border_size                      = v;
         ron_config.network.network_border_size                  = v;
         ron_config.volume_output.volume_output_border_size            = v;
@@ -232,6 +243,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.focused_window.focused_window_border_radius         = v;
         ron_config.cpu.cpu_border_radius                    = v;
         ron_config.cpu_temp.cpu_temp_border_radius               = v;
+        ron_config.battery.battery_border_radius               = v;
         ron_config.ram.ram_border_radius                    = v;
         ron_config.network.network_border_radius                = v;
         ron_config.volume_output.volume_output_border_radius          = v;
@@ -252,6 +264,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.focused_window.focused_window_side_separator            = Some(v);
         ron_config.cpu.cpu_side_separator                       = Some(v);
         ron_config.cpu_temp.cpu_temp_side_separator                  = Some(v);
+        ron_config.battery.battery_side_separator                  = Some(v);
         ron_config.ram.ram_side_separator                       = Some(v);
         ron_config.network.network_side_separator                   = Some(v);
         ron_config.volume_output.volume_output_side_separator             = Some(v);
@@ -272,6 +285,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.focused_window.focused_window_side_separator_color          = v;
         ron_config.cpu.cpu_side_separator_color                     = v;
         ron_config.cpu_temp.cpu_temp_side_separator_color                = v;
+        ron_config.battery.battery_side_separator_color                = v;
         ron_config.ram.ram_side_separator_color                     = v;
         ron_config.network.network_side_separator_color                 = v;
         ron_config.volume_output.volume_output_side_separator_color           = v;
@@ -292,6 +306,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.focused_window.focused_window_side_separator_width          = v;
         ron_config.cpu.cpu_side_separator_width                     = v;
         ron_config.cpu_temp.cpu_temp_side_separator_width                = v;
+        ron_config.battery.battery_side_separator_width                = v;
         ron_config.ram.ram_side_separator_width                     = v;
         ron_config.network.network_side_separator_width                 = v;
         ron_config.volume_output.volume_output_side_separator_width           = v;
@@ -312,6 +327,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.focused_window.focused_window_side_separator_height         = v;
         ron_config.cpu.cpu_side_separator_height                    = v;
         ron_config.cpu_temp.cpu_temp_side_separator_height               = v;
+        ron_config.battery.battery_side_separator_height               = v;
         ron_config.ram.ram_side_separator_height                    = v;
         ron_config.network.network_side_separator_height                = v;
         ron_config.volume_output.volume_output_side_separator_height          = v;
@@ -460,6 +476,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.focused_window.focused_window_button_gradient_color                  = Some(v.clone());
         ron_config.cpu.cpu_button_gradient_color                                        = Some(v.clone());
         ron_config.cpu_temp.cpu_temp_button_gradient_color                              = Some(v.clone());
+        ron_config.battery.battery_button_gradient_color                              = Some(v.clone());
         ron_config.media_player_metadata.media_player_metadata_button_gradient_color    = Some(v.clone());
         ron_config.media_player_button.media_player_button_gradient_color               = Some(v.clone());
         ron_config.network.network_button_gradient_color                                = Some(v.clone());
@@ -475,6 +492,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.cpu.cpu_button_hovered_gradient_color                                        = Some(v.clone());
         ron_config.disk.disk_button_hovered_gradient_color                                      = Some(v.clone());
         ron_config.cpu_temp.cpu_temp_button_hovered_gradient_color                              = Some(v.clone());
+        ron_config.battery.battery_button_hovered_gradient_color                              = Some(v.clone());
         ron_config.tray.tray_button_hovered_gradient_color                                      = Some(v.clone());
         ron_config.media_player_button.media_player_button_hovered_gradient_color               = Some(v.clone());
         ron_config.media_player_metadata.media_player_metadata_button_hovered_gradient_color    = Some(v.clone());
@@ -490,6 +508,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
     if let Some(v) = &ron_config.general_style.general_button_pressed_gradient_color
     {
         ron_config.cpu_temp.cpu_temp_button_pressed_gradient_color                              = Some(v.clone());
+        ron_config.battery.battery_button_pressed_gradient_color                              = Some(v.clone());
         ron_config.disk.disk_button_pressed_gradient_color                                      = Some(v.clone());
         ron_config.focused_window.focused_window_button_pressed_gradient_color                  = Some(v.clone());
         ron_config.tray.tray_button_pressed_gradient_color                                      = Some(v.clone());
@@ -567,6 +586,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.focused_window.focused_window_button_shadow_color                          = Some(*v);
         ron_config.cpu.cpu_button_shadow_color                                                = Some(*v);
         ron_config.cpu_temp.cpu_temp_button_shadow_color                                      = Some(*v);
+        ron_config.battery.battery_button_shadow_color                                      = Some(*v);
         ron_config.media_player_metadata.media_player_metadata_button_shadow_color            = Some(*v);
         ron_config.media_player_button.media_player_button_shadow_color                       = Some(*v);
         ron_config.network.network_button_shadow_color                                        = Some(*v);
@@ -584,6 +604,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.focused_window.focused_window_button_shadow_x                          = v;
         ron_config.cpu.cpu_button_shadow_x                                                = v;
         ron_config.cpu_temp.cpu_temp_button_shadow_x                                      = v;
+        ron_config.battery.battery_button_shadow_x                                      = v;
         ron_config.media_player_metadata.media_player_metadata_button_shadow_x            = v;
         ron_config.media_player_button.media_player_button_shadow_x                       = v;
         ron_config.network.network_button_shadow_x                                        = v;
@@ -601,6 +622,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.focused_window.focused_window_button_shadow_y                          = v;
         ron_config.cpu.cpu_button_shadow_y                                                = v;
         ron_config.cpu_temp.cpu_temp_button_shadow_y                                      = v;
+        ron_config.battery.battery_button_shadow_y                                      = v;
         ron_config.media_player_metadata.media_player_metadata_button_shadow_y            = v;
         ron_config.media_player_button.media_player_button_shadow_y                       = v;
         ron_config.network.network_button_shadow_y                                        = v;
@@ -618,6 +640,7 @@ pub fn apply_general_settings(ron_config: &mut BarConfig)
         ron_config.focused_window.focused_window_button_shadow_blur                          = v;
         ron_config.cpu.cpu_button_shadow_blur                                                = v;
         ron_config.cpu_temp.cpu_temp_button_shadow_blur                                      = v;
+        ron_config.battery.battery_button_shadow_blur                                      = v;
         ron_config.media_player_metadata.media_player_metadata_button_shadow_blur            = v;
         ron_config.media_player_button.media_player_button_shadow_blur                       = v;
         ron_config.network.network_button_shadow_blur                                        = v;
