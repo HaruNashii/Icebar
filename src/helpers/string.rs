@@ -267,16 +267,120 @@ fn try_parse_tag<'a>(text: &'a str) -> Option<(&'a str, Tag<'a>, &'a str)>
 
     let inside        = inside.strip_prefix("Color")?.trim_start();
     let inside        = inside.strip_prefix('=')?.trim_start();
-    let inside        = inside.strip_prefix('(')?.trim_start();
-    let (rgb_str, inside) = inside.split_once(')')?;
-    let color         = parse_color(rgb_str)?;
-    let inside        = inside.trim_start();
+    let (value, inside) = split_color_value(inside)?;
+    let color         = parse_color_value(value)?;
     let inside        = inside.strip_prefix(',')?.trim_start();
     let inside        = inside.strip_prefix("String")?.trim_start();
     let inside        = inside.strip_prefix('=')?.trim_start();
-    let (colored_text, rest) = inside.split_once(']')?;
-    let colored_text  = colored_text.trim_end();
+    let (colored_text, rest) = split_tag_text(inside)?;
     Some((before, Tag::Color(color, colored_text), rest))
+}
+
+
+
+// Cuts the color value off the front of "<value>, String=...]".
+// The value ends at the first comma that is not inside parentheses or brackets, so
+// "(1, 2, 3)" and "RGB((1, 2, 3))" are kept whole. Returns (value, text starting at that comma).
+fn split_color_value(s: &str) -> Option<(&str, &str)>
+{
+    let mut depth = 0i32;
+    for (i, ch) in s.char_indices()
+    {
+        match ch
+        {
+            '(' | '[' => depth += 1,
+            ')' | ']' if depth == 0 => return None,
+            ')' | ']' => depth -= 1,
+            ',' if depth == 0 => return Some((s[..i].trim_end(), &s[i..])),
+            _ => {}
+        }
+    }
+    None
+}
+
+
+
+// Cuts the text of a tag off the front of "<text>]rest".
+// Text in double quotes ("Example") is taken as written, including spaces and ']' inside the quotes.
+fn split_tag_text(s: &str) -> Option<(&str, &str)>
+{
+    if let Some(quoted) = s.strip_prefix('"') && let Some(end) = quoted.find('"') && let Some(rest) = quoted[end + 1..].trim_start().strip_prefix(']')
+    {
+        return Some((&quoted[..end], rest));
+    }
+    let (text, rest) = s.split_once(']')?;
+    Some((text.trim_end(), rest))
+}
+
+
+
+fn strip_quotes(s: &str) -> &str
+{
+    let s = s.trim();
+    for quote in ['"', '\'']
+    {
+        if let Some(inner) = s.strip_prefix(quote).and_then(|x| x.strip_suffix(quote))
+        {
+            return inner;
+        }
+    }
+    s
+}
+
+
+
+// Removes one pair of surrounding ( ) or [ ]
+fn unwrap_group(s: &str) -> &str
+{
+    let s = s.trim();
+    for (open, close) in [('(', ')'), ('[', ']')]
+    {
+        if let Some(inner) = s.strip_prefix(open).and_then(|x| x.strip_suffix(close))
+        {
+            return inner;
+        }
+    }
+    s
+}
+
+
+
+// Reads the color of a [Color=..., String=...] tag. Accepted, with or without surrounding quotes:
+//   (R, G, B)               same as RGB((R, G, B))
+//   RGB((R, G, B))          values 0-255
+//   RGBA((R, G, B, A))      alpha 0-100, like in the config
+//   HEX("RRGGBB")           also "RRGGBBAA", "#RRGGBB" and without the inner quotes
+// The names are not case sensitive, and [ ] can be used instead of ( ) around the numbers.
+fn parse_color_value(value: &str) -> Option<Color>
+{
+    let value = strip_quotes(value).trim();
+
+    if let Some(numbers) = value.strip_prefix('(')
+    {
+        return parse_color(numbers.strip_suffix(')')?);
+    }
+
+    let (name, args) = value.split_once('(')?;
+    let args = args.trim_end().strip_suffix(')')?.trim();
+    match name.trim().to_ascii_lowercase().as_str()
+    {
+        "rgb"  => parse_color(unwrap_group(args)),
+        "rgba" => parse_rgba(unwrap_group(args)),
+        "hex"  => crate::helpers::color::hex_str_to_iced_color(strip_quotes(args)),
+        _      => None
+    }
+}
+
+
+
+fn parse_rgba(rgba_str: &str) -> Option<Color>
+{
+    let values: Vec<f32> = rgba_str.split(',').map(|v| v.trim().parse::<f32>()).collect::<Result<_, _>>().ok()?;
+    match values.as_slice()
+    {
+        [r, g, b, a] => Some(Color::from_rgba8(*r as u8, *g as u8, *b as u8, a.clamp(0., 100.) / 100.)),
+        _ => None
+    }
 }
 
 
@@ -485,6 +589,185 @@ mod tests
         assert!(try_parse_tag("[Color=(255,0,0) String=abc]").is_none());
     }
 
+
+    // ---- ColorType syntax inside [Color=..., String=...] ----
+
+    fn tag_color(input: &str) -> Option<(Color, String)>
+    {
+        match try_parse_tag(input)
+        {
+            Some((_, Tag::Color(c, text), _)) => Some((c, text.to_string())),
+            _ => None
+        }
+    }
+
+    #[test]
+    fn tag_rgb_color_type()
+    {
+        let (c, t) = tag_color("[Color=RGB((120, 174, 237)), String=hi]").unwrap();
+        assert_eq!(c, Color::from_rgb8(120, 174, 237));
+        assert_eq!(t, "hi");
+    }
+
+    #[test]
+    fn tag_rgb_color_type_with_square_brackets_inside()
+    {
+        let (c, _) = tag_color("[Color=RGB([1, 2, 3]), String=x]").unwrap();
+        assert_eq!(c, Color::from_rgb8(1, 2, 3));
+    }
+
+    #[test]
+    fn tag_rgb_color_type_lowercase_name()
+    {
+        let (c, _) = tag_color("[Color=rgb((9, 8, 7)), String=x]").unwrap();
+        assert_eq!(c, Color::from_rgb8(9, 8, 7));
+    }
+
+    #[test]
+    fn tag_rgba_color_type_alpha_is_percent()
+    {
+        let (c, _) = tag_color("[Color=RGBA((255, 0, 0, 50)), String=x]").unwrap();
+        assert_eq!(c, Color::from_rgba8(255, 0, 0, 0.5));
+    }
+
+    #[test]
+    fn tag_rgba_alpha_is_clamped()
+    {
+        let (c, _) = tag_color("[Color=RGBA((255, 0, 0, 500)), String=x]").unwrap();
+        assert_eq!(c, Color::from_rgba8(255, 0, 0, 1.0));
+    }
+
+    #[test]
+    fn tag_rgba_needs_four_numbers()
+    {
+        assert!(tag_color("[Color=RGBA((255, 0, 0)), String=x]").is_none());
+    }
+
+    #[test]
+    fn tag_rgb_color_type_needs_three_numbers()
+    {
+        assert!(tag_color("[Color=RGB((255, 0, 0, 5)), String=x]").is_none());
+    }
+
+    #[test]
+    fn tag_hex_with_quotes()
+    {
+        let (c, _) = tag_color("[Color=HEX(\"1a2b3c\"), String=x]").unwrap();
+        assert_eq!(c, Color::from_rgb8(0x1a, 0x2b, 0x3c));
+    }
+
+    #[test]
+    fn tag_hex_with_hash_and_without_quotes()
+    {
+        let (c, _) = tag_color("[Color=HEX(#ff0000), String=x]").unwrap();
+        assert_eq!(c, Color::from_rgb8(255, 0, 0));
+    }
+
+    #[test]
+    fn tag_hex_8_digits_has_alpha()
+    {
+        let (c, _) = tag_color("[Color=HEX(\"ff000080\"), String=x]").unwrap();
+        assert_eq!(c, Color::from_rgba8(255, 0, 0, 128. / 255.));
+    }
+
+    #[test]
+    fn tag_hex_invalid_returns_none()
+    {
+        assert!(tag_color("[Color=HEX(\"nothex\"), String=x]").is_none());
+        assert!(tag_color("[Color=HEX(\"12345\"), String=x]").is_none());
+        assert!(tag_color("[Color=HEX(\"ééé\"), String=x]").is_none());
+    }
+
+    #[test]
+    fn tag_unknown_color_type_returns_none()
+    {
+        assert!(tag_color("[Color=HSL((1, 2, 3)), String=x]").is_none());
+    }
+
+    #[test]
+    fn tag_color_type_missing_comma_returns_none()
+    {
+        assert!(tag_color("[Color=RGB((1, 2, 3)) String=x]").is_none());
+    }
+
+    #[test]
+    fn tag_color_type_unbalanced_parenthesis_returns_none()
+    {
+        assert!(tag_color("[Color=RGB((1, 2, 3), String=x]").is_none());
+    }
+
+    // ---- quoted values ----
+
+    #[test]
+    fn tag_quoted_rgb_tuple_is_read_as_rgb()
+    {
+        let (c, t) = tag_color("[Color=\"(1, 2, 3)\", String=\"Example\"]").unwrap();
+        assert_eq!(c, Color::from_rgb8(1, 2, 3));
+        assert_eq!(t, "Example");
+    }
+
+    #[test]
+    fn tag_quoted_color_type_is_read()
+    {
+        let (c, _) = tag_color("[Color=\"RGB((4, 5, 6))\", String=x]").unwrap();
+        assert_eq!(c, Color::from_rgb8(4, 5, 6));
+        let (c, _) = tag_color("[Color=\"HEX(#0a0b0c)\", String=x]").unwrap();
+        assert_eq!(c, Color::from_rgb8(10, 11, 12));
+    }
+
+    #[test]
+    fn tag_single_quoted_color_is_read()
+    {
+        let (c, _) = tag_color("[Color='(7, 8, 9)', String=x]").unwrap();
+        assert_eq!(c, Color::from_rgb8(7, 8, 9));
+    }
+
+    #[test]
+    fn tag_quoted_text_keeps_inner_spaces_and_closing_bracket()
+    {
+        let (_, t) = tag_color("[Color=(1, 2, 3), String=\" a]b \"]").unwrap();
+        assert_eq!(t, " a]b ");
+    }
+
+    #[test]
+    fn tag_quoted_text_followed_by_rest()
+    {
+        let (_, tag, rest) = try_parse_tag("[Color=(1, 2, 3), String=\"Example\"] 50%").unwrap();
+        assert!(matches!(tag, Tag::Color(_, "Example")));
+        assert_eq!(rest, " 50%");
+    }
+
+    #[test]
+    fn tag_unclosed_quote_falls_back_to_plain_text()
+    {
+        let (_, t) = tag_color("[Color=(1, 2, 3), String=\"abc]").unwrap();
+        assert_eq!(t, "\"abc");
+    }
+
+    #[test]
+    fn tag_old_syntax_still_works()
+    {
+        let (c, t) = tag_color("[Color=(120, 174, 237), String=󰥔]").unwrap();
+        assert_eq!(c, Color::from_rgb8(120, 174, 237));
+        assert_eq!(t, "󰥔");
+    }
+
+    #[test]
+    fn two_tags_with_different_color_types_are_both_parsed()
+    {
+        let segments = parse_to_segments("[Color=RGB((255,0,0)), String=a][Color=\"(0,255,0)\", String=\"b\"][Color=HEX(\"0000ff\"), String=c]");
+        assert_eq!(segments.len(), 3);
+        assert_eq!(segments[0].color, Some(Color::from_rgb8(255, 0, 0)));
+        assert_eq!(segments[1].color, Some(Color::from_rgb8(0, 255, 0)));
+        assert_eq!(segments[1].text, "b");
+        assert_eq!(segments[2].color, Some(Color::from_rgb8(0, 0, 255)));
+    }
+
+    #[test]
+    fn full_pipeline_new_syntax_does_not_panic()
+    {
+        let _ = convert_text_to_rich_text::<()>("[Color=RGBA((1,2,3,40)), String=\"x\"] [Color=HEX(\"ffffff\"), String=y]");
+    }
 
     #[test]
     fn try_parse_tag_tuning_basic()

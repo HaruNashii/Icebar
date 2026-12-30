@@ -82,7 +82,19 @@ fn hex_to_iced_color(bytes: &[u8; 9]) -> Option<iced::Color>
 {
     let end = bytes.iter().position(|&b| b == 0).unwrap_or(9);
     let s = std::str::from_utf8(&bytes[..end]).ok()?;
-    let hex = s.trim_start_matches('#');
+    hex_str_to_iced_color(s)
+}
+
+
+
+// Reads "RRGGBB" or "RRGGBBAA", with or without a leading '#'
+pub fn hex_str_to_iced_color(s: &str) -> Option<iced::Color>
+{
+    let hex = s.trim().trim_start_matches('#');
+    if !hex.is_ascii()
+    {
+        return None;
+    }
     if hex.len() == 6
     {
         let r = u8::from_str_radix(&hex[0..2], 16).ok()?;

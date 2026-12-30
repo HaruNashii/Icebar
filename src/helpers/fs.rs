@@ -130,6 +130,17 @@ pub fn check_if_config_file_exists(different_config_path: Option<String>) -> Opt
 //   HEX("RRGGBB")          — hex color string. Supports 6-digit (FF0000) and 8-digit (FF0000FF) formats.
 //
 // =============================================================================================================================================
+// Colored text inside format strings: [Color=<color>, String=<text>]
+//   <color> can be any of the formats above, or just (R, G, B):
+//     [Color=(120, 174, 237), String=text]            same as RGB((120, 174, 237))
+//     [Color=RGB((120, 174, 237)), String=text]
+//     [Color=RGBA((120, 174, 237, 80)), String=text]
+//     [Color=HEX("78aeed"), String=text]              '#78aeed' and 8 digits (alpha) work too
+//   The color and the text can also be written in quotes: [Color='(120, 174, 237)', String='text']
+//   Inside a RON string the quotes need a backslash: '[Color=\'(120, 174, 237)\', String=\'text\']'
+//   Text in quotes keeps its spaces, and can contain a ] character.
+//
+// =============================================================================================================================================
 // Gradient fields accept either "None" (no gradient) or a Gradient value with this syntax: Gradient((angle, [(offset, color), ...]))
 //
 // =============================================================================================================================================
