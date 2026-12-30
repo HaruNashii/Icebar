@@ -42,15 +42,15 @@ pub fn change_workspace_niri(action: UserWorkspaceAction)
         UserWorkspaceAction::ChangeWithIndex(id) =>
         {
             let safe_id = id.clamp(1, 255) as u8;
-            let _ = socket.send(Request::Action(Action::FocusWorkspace { reference: WorkspaceReferenceArg::Index(safe_id) }));
+            let _ = socket.send(Request::Action(Action::FocusWorkspace { reference: WorkspaceReferenceArg::Index(safe_id), skip_animation: false }));
         }
         UserWorkspaceAction::MoveNext =>
         {
-            let _ = socket.send(Request::Action(Action::FocusWorkspaceDown {}));
+            let _ = socket.send(Request::Action(Action::FocusWorkspaceDown { skip_animation: false }));
         }
         UserWorkspaceAction::MovePrev =>
         {
-            let _ = socket.send(Request::Action(Action::FocusWorkspaceUp {}));
+            let _ = socket.send(Request::Action(Action::FocusWorkspaceUp { skip_animation: false }));
         }
     }
 }

@@ -34,9 +34,11 @@ pub struct LinkedConfig
     pub errors:  Vec<String>
 }
 
+pub type SanitizeType<'a> = &'a dyn Fn(&str) -> Result<String, (String, String)>;
+
 struct Loader<'a>
 {
-    sanitize:   &'a dyn Fn(&str) -> Result<String, (String, String)>,
+    sanitize:   SanitizeType<'a>,
     visiting:   HashSet<PathBuf>,
     loaded:     HashSet<PathBuf>,
     attributes: Vec<String>,
@@ -52,7 +54,7 @@ struct Loader<'a>
 // ============ FUNCTIONS ============
 // Returns None when the main file doesn't use "link_config", so it can be loaded as usual.
 // "sanitize" returns the content untouched if it's valid, or Err((recovered_content, error)).
-pub fn resolve_links(main_path: &Path, main_content: &str, sanitize: &dyn Fn(&str) -> Result<String, (String, String)>) -> Option<LinkedConfig>
+pub fn resolve_links(main_path: &Path, main_content: &str, sanitize: SanitizeType) -> Option<LinkedConfig>
 {
     let parsed = parse_file(main_content);
     let uses_links = match &parsed
