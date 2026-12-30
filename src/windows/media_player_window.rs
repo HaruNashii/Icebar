@@ -419,7 +419,7 @@ pub fn create_media_player_window(app: &mut AppData) -> Task<Message>
 
     let backdrop_settings = NewLayerShellSettings
     {
-        layer:                  Layer::Overlay,
+        layer:                  Layer::Top,
         size:                   Some((app.monitor_size.0, app.monitor_size.1)),
         exclusive_zone:         Some(0),
         keyboard_interactivity: KeyboardInteractivity::None,

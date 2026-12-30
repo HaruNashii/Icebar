@@ -258,12 +258,12 @@ pub fn subscription(app: &AppData) -> iced::Subscription<Message>
 
 
 
-fn event_reader_with_tray_cursor(event: iced::Event, _status: iced::event::Status, _id: iced::window::Id) -> Option<Message>
+fn event_reader_with_tray_cursor(event: iced::Event, _status: iced::event::Status, id: iced::window::Id) -> Option<Message>
 {
     match event
     {
         iced::Event::Keyboard(iced::keyboard::Event::KeyPressed { key: iced::keyboard::Key::Named(iced::keyboard::key::Named::Escape), .. }) => Some(Message::CloseContextMenuAndCalendar),
-        iced::Event::Mouse(iced::mouse::Event::ButtonPressed(iced::mouse::Button::Left)) => Some(Message::MouseButtonClicked),
+        iced::Event::Mouse(iced::mouse::Event::ButtonPressed(iced::mouse::Button::Left)) => Some(Message::MouseButtonClicked(id)),
         iced::Event::Mouse(iced::mouse::Event::WheelScrolled { delta, .. }) => Some(Message::MouseWheelScrolled(delta)),
         iced::Event::Mouse(iced::mouse::Event::CursorMoved { position }) => Some(Message::CursorMoved(position)),
         _ => None
@@ -272,12 +272,12 @@ fn event_reader_with_tray_cursor(event: iced::Event, _status: iced::event::Statu
 
 
 
-fn event_reader_with_tray_no_cursor(event: iced::Event, _status: iced::event::Status, _id: iced::window::Id) -> Option<Message>
+fn event_reader_with_tray_no_cursor(event: iced::Event, _status: iced::event::Status, id: iced::window::Id) -> Option<Message>
 {
     match event
     {
         iced::Event::Keyboard(iced::keyboard::Event::KeyPressed { key: iced::keyboard::Key::Named(iced::keyboard::key::Named::Escape), .. }) => Some(Message::CloseContextMenuAndCalendar),
-        iced::Event::Mouse(iced::mouse::Event::ButtonPressed(iced::mouse::Button::Left)) => Some(Message::MouseButtonClicked),
+        iced::Event::Mouse(iced::mouse::Event::ButtonPressed(iced::mouse::Button::Left)) => Some(Message::MouseButtonClicked(id)),
         iced::Event::Mouse(iced::mouse::Event::WheelScrolled { delta, .. }) => Some(Message::MouseWheelScrolled(delta)),
         _ => None
     }
@@ -285,13 +285,13 @@ fn event_reader_with_tray_no_cursor(event: iced::Event, _status: iced::event::St
 
 
 
-fn event_reader_without_tray_cursor(event: iced::Event, _status: iced::event::Status, _id: iced::window::Id) -> Option<Message>
+fn event_reader_without_tray_cursor(event: iced::Event, _status: iced::event::Status, id: iced::window::Id) -> Option<Message>
 {
     match event
     {
         iced::Event::Keyboard(iced::keyboard::Event::KeyPressed { key: iced::keyboard::Key::Named(iced::keyboard::key::Named::Escape), .. }) => Some(Message::CloseContextMenuAndCalendar),
         iced::Event::Mouse(iced::mouse::Event::WheelScrolled { delta, .. }) => Some(Message::MouseWheelScrolled(delta)),
-        iced::Event::Mouse(iced::mouse::Event::ButtonPressed(iced::mouse::Button::Left)) => Some(Message::MouseButtonClicked),
+        iced::Event::Mouse(iced::mouse::Event::ButtonPressed(iced::mouse::Button::Left)) => Some(Message::MouseButtonClicked(id)),
         iced::Event::Mouse(iced::mouse::Event::CursorMoved { position }) => Some(Message::CursorMoved(position)),
         _ => None
     }
@@ -299,13 +299,13 @@ fn event_reader_without_tray_cursor(event: iced::Event, _status: iced::event::St
 
 
 
-fn event_reader_without_tray_no_cursor(event: iced::Event, _status: iced::event::Status, _id: iced::window::Id) -> Option<Message>
+fn event_reader_without_tray_no_cursor(event: iced::Event, _status: iced::event::Status, id: iced::window::Id) -> Option<Message>
 {
     match event
     {
         iced::Event::Keyboard(iced::keyboard::Event::KeyPressed { key: iced::keyboard::Key::Named(iced::keyboard::key::Named::Escape), .. }) => Some(Message::CloseContextMenuAndCalendar),
         iced::Event::Mouse(iced::mouse::Event::WheelScrolled { delta, .. }) => Some(Message::MouseWheelScrolled(delta)),
-        iced::Event::Mouse(iced::mouse::Event::ButtonPressed(iced::mouse::Button::Left)) => Some(Message::MouseButtonClicked),
+        iced::Event::Mouse(iced::mouse::Event::ButtonPressed(iced::mouse::Button::Left)) => Some(Message::MouseButtonClicked(id)),
         _ => None
     }
 }

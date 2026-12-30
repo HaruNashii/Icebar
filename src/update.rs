@@ -44,7 +44,7 @@ static WARNING_ONCE: Once = Once::new();
 pub enum Message
 {
     TrayAction(String, String, i32, String),
-    MouseButtonClicked,
+    MouseButtonClicked(iced::window::Id),
     CloseContextMenu,
     CloseContextMenuAndCalendar,
     CloseWarning,
@@ -249,15 +249,21 @@ pub fn update(app: &mut AppData, message: Message) -> Task<Message>
             app.modules_data.media_player_window_data.mouse_pos = (position.x as i32, position.y as i32);
         }
 
-        Message::MouseButtonClicked =>
+        Message::MouseButtonClicked(clicked_id) =>
         {
             let mut tasks: Vec<Task<Message>> = Vec::new();
+
+            // The surface that received the click is more reliable than cursor coordinates
+            let clicked = app.ids.get(&clicked_id).cloned();
+
+            // The backdrop is shared by all popups, so a click inside any of them must keep it
+            let clicked_popup = matches!(clicked, Some(WindowInfo::ContextMenu | WindowInfo::Calendar | WindowInfo::VolumeOutputMixer | WindowInfo::VolumeInputMixer | WindowInfo::MediaPlayerWindow));
 
             let has_context_menu = app.ids.values().any(|v| *v == WindowInfo::ContextMenu || *v == WindowInfo::ContextMenuBackdrop);
             if has_context_menu
             {
                 app.context_menu_data.context_menu_is_open = false;
-                if !app.context_menu_data.cursor_is_inside_menu
+                if !clicked_popup && !app.context_menu_data.cursor_is_inside_menu
                 {
                     let ids_to_close: Vec<iced::window::Id> = app.ids.iter().filter(|(_, info)| **info == WindowInfo::ContextMenu || **info == WindowInfo::ContextMenuBackdrop).map(|(id, _)| *id).collect();
                     for id in &ids_to_close { app.ids.remove(id); }
@@ -266,7 +272,7 @@ pub fn update(app: &mut AppData, message: Message) -> Task<Message>
             }
 
             let has_calendar = app.ids.values().any(|v| *v == WindowInfo::Calendar);
-            if has_calendar && !app.modules_data.calendar_data.cursor_inside
+            if clicked != Some(WindowInfo::Calendar) && has_calendar && !app.modules_data.calendar_data.cursor_inside
             {
                 app.modules_data.calendar_data.is_open = false;
                 let ids_to_close: Vec<iced::window::Id> = app.ids.iter().filter(|(_, info)| **info == WindowInfo::Calendar).map(|(id, _)| *id).collect();
@@ -275,7 +281,7 @@ pub fn update(app: &mut AppData, message: Message) -> Task<Message>
             }
 
             let has_output_mixer = app.ids.values().any(|v| *v == WindowInfo::VolumeOutputMixer);
-            if has_output_mixer && !app.modules_data.volume_mixer_data.output_cursor_inside
+            if clicked != Some(WindowInfo::VolumeOutputMixer) && has_output_mixer && !app.modules_data.volume_mixer_data.output_cursor_inside
             {
                 app.modules_data.volume_mixer_data.output_mixer_open = false;
                 let ids_to_close: Vec<iced::window::Id> = app.ids.iter().filter(|(_, info)| **info == WindowInfo::VolumeOutputMixer).map(|(id, _)| *id).collect();
@@ -284,7 +290,7 @@ pub fn update(app: &mut AppData, message: Message) -> Task<Message>
             }
 
             let has_input_mixer = app.ids.values().any(|v| *v == WindowInfo::VolumeInputMixer);
-            if has_input_mixer && !app.modules_data.volume_mixer_data.input_cursor_inside
+            if clicked != Some(WindowInfo::VolumeInputMixer) && has_input_mixer && !app.modules_data.volume_mixer_data.input_cursor_inside
             {
                 app.modules_data.volume_mixer_data.input_mixer_open = false;
                 let ids_to_close: Vec<iced::window::Id> = app.ids.iter().filter(|(_, info)| **info == WindowInfo::VolumeInputMixer).map(|(id, _)| *id).collect();
@@ -293,7 +299,7 @@ pub fn update(app: &mut AppData, message: Message) -> Task<Message>
             }
 
             let has_media_player_window = app.ids.values().any(|v| *v == WindowInfo::MediaPlayerWindow);
-            if has_media_player_window && !app.modules_data.media_player_window_data.cursor_inside
+            if clicked != Some(WindowInfo::MediaPlayerWindow) && has_media_player_window && !app.modules_data.media_player_window_data.cursor_inside
             {
                 app.modules_data.media_player_window_data.is_open = false;
                 let ids_to_close: Vec<iced::window::Id> = app.ids.iter().filter(|(_, info)| **info == WindowInfo::MediaPlayerWindow).map(|(id, _)| *id).collect();
@@ -2071,5 +2077,20 @@ mod tests
 
         let _ = update(&mut app, Message::TrayEvent(TrayEvent::IconRestored("ghost|/path".into())));
         assert_eq!(app.modules_data.tray_icons.len(), 1);
+    }
+
+    #[test]
+    fn click_inside_popup_keeps_backdrop()
+    {
+        let mut app = AppData { ..Default::default() };
+        let backdrop = iced::window::Id::unique();
+        let calendar = iced::window::Id::unique();
+        app.ids.insert(backdrop, WindowInfo::ContextMenuBackdrop);
+        app.ids.insert(calendar, WindowInfo::Calendar);
+
+        let _ = update(&mut app, Message::MouseButtonClicked(calendar));
+
+        assert!(app.ids.contains_key(&backdrop));
+        assert!(app.ids.contains_key(&calendar));
     }
 }
