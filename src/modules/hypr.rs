@@ -119,19 +119,20 @@ pub fn current_workspace() -> i32
 
 pub fn change_workspace_hypr(action: UserWorkspaceAction)
 {
-    match action
+    let (target, legacy) = match action
     {
-        UserWorkspaceAction::ChangeWithIndex(id) =>
-        {
-            let _ = Dispatch::call(DispatchType::Workspace(WorkspaceIdentifierWithSpecial::Id(id)));
-        }
-        UserWorkspaceAction::MoveNext =>
-        {
-            let _ = Dispatch::call(DispatchType::Workspace(WorkspaceIdentifierWithSpecial::Relative(1)));
-        }
-        UserWorkspaceAction::MovePrev =>
-        {
-            let _ = Dispatch::call(DispatchType::Workspace(WorkspaceIdentifierWithSpecial::Relative(-1)));
-        }
+        UserWorkspaceAction::ChangeWithIndex(id) => (id.to_string(), WorkspaceIdentifierWithSpecial::Id(id)),
+        UserWorkspaceAction::MoveNext            => ("+1".to_string(), WorkspaceIdentifierWithSpecial::Relative(1)),
+        UserWorkspaceAction::MovePrev            => ("-1".to_string(), WorkspaceIdentifierWithSpecial::Relative(-1))
+    };
+
+    // Hyprland 0.55+ with a Lua config only accepts Lua dispatchers
+    let lua_args = format!("workspace = \"{target}\" }})");
+    let Err(lua_err) = Dispatch::call(DispatchType::Custom("hl.dsp.focus({", &lua_args)) else { return };
+
+    // Older versions and hyprlang configs still use the legacy syntax
+    if let Err(legacy_err) = Dispatch::call(DispatchType::Workspace(legacy))
+    {
+        eprintln!("[icebar] couldn't switch workspace\n  lua: {lua_err}\n  legacy: {legacy_err}");
     }
 }
