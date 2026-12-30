@@ -58,7 +58,7 @@
                 fontconfig
                 playerctl
                 power-profiles-daemon
-                pulseaudio
+		(lib.getBin pulseaudio)
                 wireplumber
                 wl-clipboard
               ])}
